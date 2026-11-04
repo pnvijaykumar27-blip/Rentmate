@@ -1,0 +1,12 @@
+{
+  "model_version": "v1.0-rf",
+  "algorithm": "RandomForestRegressor",
+  "training_samples": 3600,
+  "test_samples": 900,
+  "mae": 12623.26,
+  "rmse": 24174.03,
+  "r2_score": 0.8502,
+  "r2_percentage": 85.02,
+  "target_currency": "INR",
+  "feature_count": 16
+}

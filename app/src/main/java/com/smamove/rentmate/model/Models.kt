@@ -15,8 +15,31 @@ data class User(
     val unitDetails: String = "",
     val monthlyRent: String = "",
     val leaseEnds: String = "",
-    val landlordName: String = ""
-)
+    val landlordName: String = "",
+    val profileImage: String = "",
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val city: String = "",
+    val area: String = "",
+    val address: String = ""
+) {
+    fun getFullProfileImageUrl(baseUrl: String = "http://10.0.2.2:8000/api/"): String {
+        if (profileImage.isBlank()) return ""
+        if (profileImage.startsWith("http://") || profileImage.startsWith("https://") || profileImage.startsWith("content://") || profileImage.startsWith("file://")) {
+            return profileImage
+        }
+        val host = baseUrl.substringBefore("/api/").removeSuffix("/")
+        return "$host/${profileImage.trimStart('/')}"
+    }
+
+    val formattedLocation: String
+        get() = when {
+            area.isNotBlank() && city.isNotBlank() -> "$area, $city"
+            city.isNotBlank() -> city
+            address.isNotBlank() -> address
+            else -> "Location not set"
+        }
+}
 
 data class Property(
     val id: String,
@@ -52,7 +75,7 @@ data class MaintenanceRequest(
     val category: String,
     val date: String,
     val priority: String, // "Low", "Medium", "High"
-    val status: String, // "Submitted", "In Progress", "Completed"
+    val status: String, // "Submitted", "Acknowledged", "Repair Scheduled", "Visit & Resolution", "Completed"
     val description: String,
     val note: String = ""
 )
@@ -74,4 +97,17 @@ data class Conversation(
     val lastMessage: String,
     val time: String,
     val unreadCount: Int = 0
+)
+
+data class RentReceipt(
+    val id: String = "",
+    val receiptNumber: String = "",
+    val issueDate: String = "",
+    val tenantName: String = "",
+    val landlordName: String = "",
+    val propertyDetails: String = "",
+    val amount: String = "",
+    val paymentMethod: String = "",
+    val transactionId: String = "",
+    val notes: String = ""
 )

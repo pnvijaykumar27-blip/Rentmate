@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.smamove.rentmate.components.AppBottomNavigation
+import com.smamove.rentmate.components.AppButton
 import com.smamove.rentmate.components.AppOutlinedButton
 import com.smamove.rentmate.components.AppTopHeader
 import com.smamove.rentmate.components.StatusBadge
@@ -32,10 +33,27 @@ import com.smamove.rentmate.utils.AppColors
 fun MaintenanceStatusScreen(
     request: MaintenanceRequest,
     userRole: UserRole,
+    onAdvanceStatus: ((String, String, String) -> Unit)? = null,
     onMessageLandlordClick: () -> Unit,
     onBackClick: () -> Unit,
     onNavigate: (String) -> Unit
 ) {
+    // 4-Step status workflow level (1 to 4)
+    val currentLevel = when (request.status.trim()) {
+        "Submitted" -> 1
+        "Acknowledged" -> 2
+        "In Progress", "Repair Scheduled" -> 3
+        "Visit & Resolution", "Completed" -> 4
+        else -> 1
+    }
+
+    val nextStatus = when (currentLevel) {
+        1 -> "Acknowledged"
+        2 -> "Repair Scheduled"
+        3 -> "Completed"
+        else -> null
+    }
+
     Scaffold(
         containerColor = Color.White,
         bottomBar = {
@@ -67,7 +85,7 @@ fun MaintenanceStatusScreen(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = "${request.id} · Green Residency, Flat 204",
+                    text = "${request.id} · Priority: ${request.priority}",
                     fontSize = 14.sp,
                     color = AppColors.TextSecondary
                 )
@@ -96,7 +114,7 @@ fun MaintenanceStatusScreen(
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "${request.category} · ${request.priority}",
+                                    text = "${request.category} · ${request.date}",
                                     fontSize = 13.sp,
                                     color = AppColors.TextSecondary
                                 )
@@ -112,6 +130,23 @@ fun MaintenanceStatusScreen(
                             color = AppColors.TextSecondary,
                             lineHeight = 20.sp
                         )
+
+                        if (request.note.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = Color(0xFFEFFDF5),
+                                border = BorderStroke(1.dp, AppColors.LightGreenBorder)
+                            ) {
+                                Text(
+                                    text = "Latest Update: ${request.note}",
+                                    fontSize = 12.sp,
+                                    color = AppColors.PrimaryGreen,
+                                    modifier = Modifier.padding(10.dp),
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
                     }
                 }
 
@@ -126,46 +161,58 @@ fun MaintenanceStatusScreen(
 
                 Spacer(modifier = Modifier.height(18.dp))
 
-                // Timeline Step 1
+                // Timeline Step 1: Submitted
                 TimelineItem(
-                    isCompleted = true,
-                    title = "Request submitted",
-                    time = "3 October 2026 · 9:15 AM",
-                    desc = "Your landlord received the issue details.",
+                    isCompleted = currentLevel >= 1,
+                    title = "1. Request submitted",
+                    time = request.date,
+                    desc = "Issue details submitted by tenant.",
                     showLine = true
                 )
 
-                // Timeline Step 2
+                // Timeline Step 2: Acknowledged
                 TimelineItem(
-                    isCompleted = true,
-                    title = "Request acknowledged",
-                    time = "4 October 2026 · 10:30 AM",
-                    desc = "Rajesh Mehta is arranging a plumber.",
+                    isCompleted = currentLevel >= 2,
+                    title = "2. Request acknowledged",
+                    time = if (currentLevel >= 2) "Reviewed" else "Pending review",
+                    desc = if (currentLevel >= 2) "Landlord has acknowledged and is coordinating technician." else "Awaiting landlord review.",
                     showLine = true
                 )
 
-                // Timeline Step 3
+                // Timeline Step 3: Repair Scheduled
                 TimelineItem(
-                    isCompleted = true,
-                    title = "Repair scheduled",
-                    time = "6 October 2026 · 4:20 PM",
-                    desc = "Plumber confirmed for 7 October, 10–11 AM.",
+                    isCompleted = currentLevel >= 3,
+                    title = "3. Repair scheduled",
+                    time = if (currentLevel >= 3) "Service confirmed" else "Upcoming",
+                    desc = if (currentLevel >= 3) (request.note.ifBlank { "Service technician appointment arranged." }) else "Technician appointment pending schedule.",
                     showLine = true
                 )
 
-                // Timeline Step 4
+                // Timeline Step 4: Visit & Resolution
                 TimelineItem(
-                    isCompleted = false,
-                    title = "Visit & resolution",
-                    time = "7 October 2026 · 10–11 AM",
-                    desc = "Upcoming · Please be available at home.",
+                    isCompleted = currentLevel >= 4,
+                    title = "4. Visit & resolution",
+                    time = if (currentLevel >= 4) "Completed" else "Upcoming",
+                    desc = if (currentLevel >= 4) "Issue verified and marked resolved." else "Final inspection and resolution.",
                     showLine = false
                 )
 
                 Spacer(modifier = Modifier.height(28.dp))
 
+                // Landlord Advance Status Action
+                if (userRole == UserRole.LANDLORD && nextStatus != null && onAdvanceStatus != null) {
+                    AppButton(
+                        text = "Advance Status to $nextStatus",
+                        onClick = {
+                            val defaultNote = "Status advanced to $nextStatus by landlord."
+                            onAdvanceStatus(request.id, nextStatus, defaultNote)
+                        }
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+
                 AppOutlinedButton(
-                    text = "Message Landlord",
+                    text = if (userRole == UserRole.TENANT) "Message Landlord" else "Message Tenant",
                     icon = Icons.Outlined.ChatBubbleOutline,
                     onClick = onMessageLandlordClick
                 )
@@ -206,7 +253,7 @@ private fun TimelineItem(
                     modifier = Modifier
                         .width(2.dp)
                         .height(50.dp)
-                        .background(AppColors.BorderLight)
+                        .background(if (isCompleted) AppColors.PrimaryGreen else AppColors.BorderLight)
                 )
             }
         }

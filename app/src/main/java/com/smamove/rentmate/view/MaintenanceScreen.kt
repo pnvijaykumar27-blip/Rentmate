@@ -37,6 +37,9 @@ fun MaintenanceScreen(
     onRequestClick: (MaintenanceRequest) -> Unit,
     onNavigate: (String) -> Unit
 ) {
+    val openCount = requests.count { !it.status.equals("Completed", ignoreCase = true) }
+    val completedCount = requests.count { it.status.equals("Completed", ignoreCase = true) }
+
     Scaffold(
         containerColor = Color.White,
         bottomBar = {
@@ -68,7 +71,7 @@ fun MaintenanceScreen(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = "Green Residency · Flat 204, Pune",
+                    text = "Track repairs and service requests",
                     fontSize = 14.sp,
                     color = AppColors.TextSecondary
                 )
@@ -89,13 +92,13 @@ fun MaintenanceScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "1 open request",
+                            text = "$openCount open request(s)",
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             color = AppColors.TextPrimary
                         )
                         Text(
-                            text = "1 completed",
+                            text = "$completedCount completed",
                             fontSize = 13.sp,
                             color = AppColors.PrimaryGreen,
                             fontWeight = FontWeight.Medium
@@ -103,110 +106,132 @@ fun MaintenanceScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(20.dp))
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Your requests",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = AppColors.TextPrimary
-                    )
-                    Text(
-                        text = "Latest first",
-                        fontSize = 12.sp,
-                        color = AppColors.TextMuted
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // Request cards list
-                requests.forEach { req ->
-                    val icon = when (req.category.lowercase()) {
-                        "plumbing" -> Icons.Outlined.WaterDrop
-                        "carpentry" -> Icons.Outlined.VpnKey
-                        else -> Icons.Outlined.Build
-                    }
-
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 14.dp)
-                            .clickable { onRequestClick(req) },
-                        shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                // Requests List
+                if (requests.isEmpty()) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color(0xFFF9FAFB),
                         border = BorderStroke(1.dp, AppColors.BorderLight)
                     ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(44.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(Color(0xFFEFFDF5)),
-                                    contentAlignment = Alignment.Center
+                        Column(
+                            modifier = Modifier.padding(28.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Build,
+                                contentDescription = null,
+                                tint = AppColors.TextMuted,
+                                modifier = Modifier.size(36.dp)
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "No maintenance requests found.",
+                                fontSize = 14.sp,
+                                color = AppColors.TextSecondary
+                            )
+                        }
+                    }
+                } else {
+                    requests.forEach { req ->
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 12.dp)
+                                .clickable { onRequestClick(req) },
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color.White),
+                            border = BorderStroke(1.dp, AppColors.BorderLight)
+                        ) {
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.Top
                                 ) {
-                                    Icon(
-                                        imageVector = icon,
-                                        contentDescription = null,
-                                        tint = AppColors.PrimaryGreen,
-                                        modifier = Modifier.size(22.dp)
-                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(Color(0xFFEFFDF5)),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = when {
+                                                    req.category.contains("Plumb", true) -> Icons.Outlined.WaterDrop
+                                                    req.category.contains("Lock", true) || req.category.contains("Door", true) -> Icons.Outlined.VpnKey
+                                                    else -> Icons.Outlined.Build
+                                                },
+                                                contentDescription = null,
+                                                tint = AppColors.PrimaryGreen,
+                                                modifier = Modifier.size(22.dp)
+                                            )
+                                        }
+
+                                        Spacer(modifier = Modifier.width(12.dp))
+
+                                        Column {
+                                            Text(
+                                                text = req.title,
+                                                fontSize = 16.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = AppColors.TextPrimary
+                                            )
+                                            Spacer(modifier = Modifier.height(2.dp))
+                                            Text(
+                                                text = "${req.category} · Priority: ${req.priority}",
+                                                fontSize = 12.sp,
+                                                color = AppColors.TextSecondary
+                                            )
+                                        }
+                                    }
+
+                                    StatusBadge(status = req.status)
                                 }
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Column {
-                                    Text(
-                                        text = req.title,
-                                        fontSize = 17.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = AppColors.TextPrimary
-                                    )
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = "Category: ${req.category}",
-                                        fontSize = 13.sp,
-                                        color = AppColors.TextSecondary
-                                    )
-                                }
-                            }
 
-                            Spacer(modifier = Modifier.height(14.dp))
+                                Spacer(modifier = Modifier.height(12.dp))
 
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
                                 Text(
-                                    text = "Date: ${req.date}",
-                                    fontSize = 12.sp,
-                                    color = AppColors.TextSecondary
-                                )
-                                Text(
-                                    text = "Priority: ${req.priority}",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = AppColors.TextPrimary
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.height(12.dp))
-                            HorizontalDivider(color = AppColors.BorderLight)
-                            Spacer(modifier = Modifier.height(12.dp))
-
-                            StatusBadge(status = req.status)
-
-                            if (req.note.isNotBlank()) {
-                                Spacer(modifier = Modifier.height(10.dp))
-                                Text(
-                                    text = req.note,
+                                    text = req.description,
                                     fontSize = 13.sp,
-                                    color = AppColors.TextSecondary
+                                    color = AppColors.TextSecondary,
+                                    maxLines = 2
                                 )
+
+                                if (req.note.isNotBlank()) {
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text(
+                                        text = "Note: ${req.note}",
+                                        fontSize = 12.sp,
+                                        color = AppColors.PrimaryGreen,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                }
+
+                                Spacer(modifier = Modifier.height(10.dp))
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = req.id,
+                                        fontSize = 11.sp,
+                                        color = AppColors.TextMuted,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                    Text(
+                                        text = req.date,
+                                        fontSize = 11.sp,
+                                        color = AppColors.TextMuted
+                                    )
+                                }
                             }
                         }
                     }
@@ -214,20 +239,13 @@ fun MaintenanceScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                AppButton(
-                    text = "New Request",
-                    icon = Icons.Outlined.Add,
-                    onClick = onNewRequestClick
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Text(
-                    text = "Your landlord is notified of every new request.",
-                    fontSize = 12.sp,
-                    color = AppColors.TextMuted,
-                    modifier = Modifier.align(Alignment.CenterHorizontally)
-                )
+                if (userRole == UserRole.TENANT) {
+                    AppButton(
+                        text = "New Maintenance Request",
+                        icon = Icons.Outlined.Add,
+                        onClick = onNewRequestClick
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(24.dp))
             }

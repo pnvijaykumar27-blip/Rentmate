@@ -1,0 +1,159 @@
+<?php
+// RentMate AI - Rental Price Prediction Proxy & Storage API
+declare(strict_types=1);
+
+require_once __DIR__ . '/../../config/database.php';
+require_once __DIR__ . '/../../config/cors.php';
+require_once __DIR__ . '/../../middleware/auth.php';
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    send_error('Method Not Allowed', 405);
+}
+
+// 1. Authenticate user
+$currentUser = require_auth();
+$userId = (int)$currentUser['id'];
+
+// 2. Validate & normalize inputs
+$input = get_request_data();
+
+$city = trim((string)($input['city'] ?? 'Pune'));
+$locality = trim((string)($input['locality'] ?? 'Baner'));
+$propertyType = trim((string)($input['property_type'] ?? 'Apartment'));
+$bhk = (int)($input['bhk'] ?? $input['bedrooms'] ?? 2);
+$bathrooms = (int)($input['bathrooms'] ?? 2);
+$areaSqft = (float)($input['area_sqft'] ?? $input['area_sq_ft'] ?? $input['area'] ?? 1000);
+$furnishing = trim((string)($input['furnishing'] ?? 'Semi-Furnished'));
+$parking = trim((string)($input['parking'] ?? 'Covered'));
+$amenities = isset($input['amenities']) && is_array($input['amenities']) ? $input['amenities'] : [];
+$propertyAge = (int)($input['property_age'] ?? 5);
+$propertyId = isset($input['property_id']) && (int)$input['property_id'] > 0 ? (int)$input['property_id'] : null;
+
+// Validation checks
+$errors = [];
+if (empty($city)) {
+    $errors['city'] = 'City is required.';
+}
+if (empty($locality)) {
+    $errors['locality'] = 'Locality is required.';
+}
+if ($bhk < 1 || $bhk > 10) {
+    $errors['bhk'] = 'BHK must be between 1 and 10.';
+}
+if ($bathrooms < 1 || $bathrooms > 10) {
+    $errors['bathrooms'] = 'Bathrooms must be between 1 and 10.';
+}
+if ($areaSqft < 100 || $areaSqft > 20000) {
+    $errors['area_sqft'] = 'Built-up area must be between 100 and 20,000 sq ft.';
+}
+
+if (!empty($errors)) {
+    send_error('Input validation failed.', 422, $errors);
+}
+
+// 3. Prepare payload for Python ML Service
+$mlServiceUrl = getenv('ML_SERVICE_URL') ?: 'http://127.0.0.1:5000/predict-rent';
+
+$mlPayload = [
+    'city' => $city,
+    'locality' => $locality,
+    'property_type' => $propertyType,
+    'bhk' => $bhk,
+    'bathrooms' => $bathrooms,
+    'area_sqft' => $areaSqft,
+    'furnishing' => $furnishing,
+    'parking' => $parking,
+    'amenities' => $amenities,
+    'property_age' => $propertyAge
+];
+
+// Call Python Flask ML service via curl with timeout
+$ch = curl_init($mlServiceUrl);
+curl_setopt_array($ch, [
+    CURLOPT_POST => true,
+    CURLOPT_POSTFIELDS => json_encode($mlPayload),
+    CURLOPT_HTTPHEADER => [
+        'Content-Type: application/json',
+        'Accept: application/json'
+    ],
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_CONNECTTIMEOUT => 3,
+    CURLOPT_TIMEOUT => 8
+]);
+
+$mlResponseRaw = curl_exec($ch);
+$httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+$curlErr = curl_error($ch);
+curl_close($ch);
+
+if ($mlResponseRaw === false || $httpCode !== 200) {
+    send_error(
+        'The RentMate Machine Learning service is temporarily unreachable (' . ($curlErr ?: "HTTP {$httpCode}") . '). Please ensure the ML service is running on port 5000.',
+        503
+    );
+}
+
+$mlResult = json_decode((string)$mlResponseRaw, true);
+if (!is_array($mlResult) || ($mlResult['status'] ?? '') !== 'success') {
+    $errDetail = $mlResult['message'] ?? 'Invalid response received from ML prediction engine.';
+    send_error("ML Engine Error: {$errDetail}", 502);
+}
+
+$data = $mlResult['data'] ?? [];
+$predictedRent = (float)($data['predicted_rent'] ?? 0.0);
+$minRent = (float)($data['estimated_min_rent'] ?? ($predictedRent * 0.90));
+$maxRent = (float)($data['estimated_max_rent'] ?? ($predictedRent * 1.10));
+$modelVersion = (string)($data['model_version'] ?? 'v1.0-rf');
+$confidence = (string)($data['confidence'] ?? 'High');
+$explanation = (string)($data['explanation'] ?? 'Estimate based on property type, BHK, area, locality, and amenities.');
+
+if ($predictedRent <= 0) {
+    send_error('Prediction calculation failed. Please verify input parameters.', 500);
+}
+
+// 4. Save prediction record to MySQL
+$pdo = Database::getConnection();
+try {
+    $stmt = $pdo->prepare("
+        INSERT INTO ai_rental_predictions (
+            user_id, property_id, input_features, predicted_rent, 
+            estimated_min_rent, estimated_max_rent, model_version, created_at
+        ) VALUES (
+            :user_id, :property_id, :input_features, :predicted_rent, 
+            :min_rent, :max_rent, :model_version, NOW()
+        )
+    ");
+    $stmt->execute([
+        'user_id' => $userId,
+        'property_id' => $propertyId,
+        'input_features' => json_encode($mlPayload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+        'predicted_rent' => $predictedRent,
+        'min_rent' => $minRent,
+        'max_rent' => $maxRent,
+        'model_version' => $modelVersion
+    ]);
+    $predictionId = (int)$pdo->lastInsertId();
+
+    audit_log($userId, 'AI_PREDICT_RENT', 'ai_rental_predictions', $predictionId, "Predicted rent: ₹" . number_format($predictedRent));
+} catch (Exception $e) {
+    // If persistence encounters an error, proceed with the prediction while logging
+    error_log("Failed to persist prediction history: " . $e->getMessage());
+    $predictionId = 0;
+}
+
+// 5. Return structured response to Android
+send_success('Rental price predicted successfully.', [
+    'predictionId' => (string)$predictionId,
+    'predictedRent' => '₹' . number_format($predictedRent),
+    'predictedRentAmount' => $predictedRent,
+    'estimatedMinRent' => '₹' . number_format($minRent),
+    'estimatedMaxRent' => '₹' . number_format($maxRent),
+    'estimatedRange' => '₹' . number_format($minRent) . ' – ₹' . number_format($maxRent),
+    'currency' => 'INR',
+    'modelVersion' => $modelVersion,
+    'confidence' => $confidence,
+    'explanation' => $explanation,
+    'inputSummary' => "{$bhk} BHK {$propertyType} in {$locality}, {$city} ({$areaSqft} sq ft, {$furnishing})",
+    'predictionStatus' => 'Completed',
+    'disclaimer' => 'This is an AI-generated statistical estimate based on recent housing rental market data, not an appraisal or guaranteed price.'
+]);

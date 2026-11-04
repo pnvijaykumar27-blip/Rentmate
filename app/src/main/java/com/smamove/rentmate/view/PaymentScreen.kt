@@ -36,6 +36,31 @@ fun PaymentScreen(
 ) {
     var selectedTab by remember { mutableStateOf("Paid") }
 
+    // Calculate real live metrics from payments
+    val paidList = payments.filter { it.status.equals("Paid", ignoreCase = true) }
+    val pendingList = payments.filter { it.status.equals("Pending", ignoreCase = true) }
+    val overdueList = payments.filter { it.status.equals("Overdue", ignoreCase = true) }
+
+    fun parseAmount(amtStr: String): Double {
+        val clean = amtStr.replace("₹", "").replace(",", "").trim()
+        return clean.toDoubleOrNull() ?: 0.0
+    }
+
+    val totalPaid = paidList.sumOf { parseAmount(it.amount) }
+    val totalPending = pendingList.sumOf { parseAmount(it.amount) } + overdueList.sumOf { parseAmount(it.amount) }
+    val totalOverdue = overdueList.sumOf { parseAmount(it.amount) }
+
+    val progressFraction = if (totalPaid + totalPending > 0) {
+        (totalPaid / (totalPaid + totalPending)).toFloat()
+    } else 1.0f
+
+    val displayedPayments = when (selectedTab) {
+        "Paid" -> paidList
+        "Pending" -> pendingList
+        "Overdue" -> overdueList
+        else -> payments
+    }
+
     Scaffold(
         containerColor = Color.White,
         bottomBar = {
@@ -67,7 +92,7 @@ fun PaymentScreen(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = "October 2026 · As of 6 October",
+                    text = "Live payment records from database",
                     fontSize = 14.sp,
                     color = AppColors.TextSecondary
                 )
@@ -87,13 +112,13 @@ fun PaymentScreen(
                         ) {
                             Column {
                                 Text(
-                                    text = "Pending Rent · 2 tenants",
+                                    text = "Pending Rent · ${pendingList.size + overdueList.size} tenant(s)",
                                     fontSize = 12.sp,
                                     color = AppColors.TextSecondary
                                 )
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
-                                    text = "₹30,000",
+                                    text = "₹${String.format("%,.0f", totalPending)}",
                                     fontSize = 24.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = AppColors.TextPrimary
@@ -102,13 +127,13 @@ fun PaymentScreen(
 
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(
-                                    text = "Paid · 8 tenants",
+                                    text = "Paid · ${paidList.size} tenant(s)",
                                     fontSize = 12.sp,
                                     color = AppColors.TextSecondary
                                 )
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
-                                    text = "₹1,20,000",
+                                    text = "₹${String.format("%,.0f", totalPaid)}",
                                     fontSize = 24.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = AppColors.PrimaryGreen
@@ -119,7 +144,7 @@ fun PaymentScreen(
                         Spacer(modifier = Modifier.height(14.dp))
 
                         LinearProgressIndicator(
-                            progress = { 0.8f },
+                            progress = { progressFraction },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(8.dp)
@@ -131,10 +156,10 @@ fun PaymentScreen(
                         Spacer(modifier = Modifier.height(12.dp))
 
                         Text(
-                            text = "Overdue ₹30,000 · Due 5 October 2026",
+                            text = "Overdue: ₹${String.format("%,.0f", totalOverdue)} · ${overdueList.size} overdue record(s)",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFFB45309)
+                            color = if (overdueList.isNotEmpty()) Color(0xFFB45309) else AppColors.PrimaryGreen
                         )
 
                         Spacer(modifier = Modifier.height(2.dp))
@@ -149,25 +174,25 @@ fun PaymentScreen(
 
                 Spacer(modifier = Modifier.height(20.dp))
 
-                // Filter pills (Paid (8), Pending (2), Overdue (2))
+                // Filter pills with dynamic counts
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     FilterPill(
-                        label = "Paid (8)",
+                        label = "Paid (${paidList.size})",
                         isSelected = selectedTab == "Paid",
                         onClick = { selectedTab = "Paid" },
                         modifier = Modifier.weight(1f)
                     )
                     FilterPill(
-                        label = "Pending (2)",
+                        label = "Pending (${pendingList.size})",
                         isSelected = selectedTab == "Pending",
                         onClick = { selectedTab = "Pending" },
                         modifier = Modifier.weight(1f)
                     )
                     FilterPill(
-                        label = "Overdue (2)",
+                        label = "Overdue (${overdueList.size})",
                         isSelected = selectedTab == "Overdue",
                         onClick = { selectedTab = "Overdue" },
                         modifier = Modifier.weight(1f)
@@ -177,64 +202,84 @@ fun PaymentScreen(
                 Spacer(modifier = Modifier.height(20.dp))
 
                 // Payments list
-                payments.forEach { item ->
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 12.dp)
-                            .clickable {
-                                if (item.status == "Paid") {
-                                    onNavigate("receipt")
-                                } else {
-                                    onNavigate("pay_rent")
-                                }
-                            },
+                if (displayedPayments.isEmpty()) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        color = Color(0xFFF9FAFB),
                         border = BorderStroke(1.dp, AppColors.BorderLight)
                     ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.Top
-                            ) {
-                                Column {
+                        Column(
+                            modifier = Modifier.padding(28.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = "No $selectedTab payment records found.",
+                                fontSize = 14.sp,
+                                color = AppColors.TextSecondary
+                            )
+                        }
+                    }
+                } else {
+                    displayedPayments.forEach { item ->
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 12.dp)
+                                .clickable {
+                                    if (item.status.equals("Paid", true)) {
+                                        onNavigate("receipt")
+                                    } else {
+                                        onNavigate("pay_rent")
+                                    }
+                                },
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color.White),
+                            border = BorderStroke(1.dp, AppColors.BorderLight)
+                        ) {
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.Top
+                                ) {
+                                    Column {
+                                        Text(
+                                            text = item.tenantName,
+                                            fontSize = 16.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = AppColors.TextPrimary
+                                        )
+                                        Spacer(modifier = Modifier.height(2.dp))
+                                        Text(
+                                            text = item.propertyDetails,
+                                            fontSize = 12.sp,
+                                            color = AppColors.TextSecondary
+                                        )
+                                    }
+
                                     Text(
-                                        text = item.tenantName,
-                                        fontSize = 16.sp,
+                                        text = item.amount,
+                                        fontSize = 18.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = AppColors.TextPrimary
                                     )
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = item.propertyDetails,
-                                        fontSize = 12.sp,
-                                        color = AppColors.TextSecondary
-                                    )
                                 }
 
-                                Text(
-                                    text = item.amount,
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = AppColors.TextPrimary
-                                )
-                            }
+                                Spacer(modifier = Modifier.height(14.dp))
 
-                            Spacer(modifier = Modifier.height(14.dp))
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = item.dateOrDue,
-                                    fontSize = 12.sp,
-                                    color = AppColors.TextMuted
-                                )
-                                StatusBadge(status = item.status)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = item.dateOrDue,
+                                        fontSize = 12.sp,
+                                        color = AppColors.TextMuted
+                                    )
+                                    StatusBadge(status = item.status)
+                                }
                             }
                         }
                     }
@@ -243,7 +288,7 @@ fun PaymentScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 AppButton(
-                    text = "Collect Rent",
+                    text = if (userRole == UserRole.TENANT) "Pay Rent" else "Collect Rent",
                     icon = Icons.Outlined.AccountBalanceWallet,
                     onClick = { onNavigate("pay_rent") }
                 )
@@ -261,23 +306,24 @@ private fun FilterPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier.height(44.dp),
-        shape = RoundedCornerShape(14.dp),
-        color = if (isSelected) Color(0xFFEFFDF5) else Color.White,
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            if (isSelected) AppColors.PrimaryGreen else AppColors.BorderLight
-        )
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(
-                text = label,
-                fontSize = 13.sp,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                color = if (isSelected) AppColors.PrimaryGreen else AppColors.TextSecondary
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(if (isSelected) AppColors.PrimaryGreen else Color.White)
+            .border(
+                1.dp,
+                if (isSelected) AppColors.PrimaryGreen else AppColors.BorderLight,
+                RoundedCornerShape(20.dp)
             )
-        }
+            .clickable { onClick() }
+            .padding(vertical = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            fontSize = 13.sp,
+            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+            color = if (isSelected) Color.White else AppColors.TextSecondary
+        )
     }
 }

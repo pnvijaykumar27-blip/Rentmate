@@ -2,11 +2,9 @@ package com.smamove.rentmate.view
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -23,14 +21,32 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.smamove.rentmate.components.AppButton
 import com.smamove.rentmate.components.AppTopHeader
+import com.smamove.rentmate.model.User
 import com.smamove.rentmate.utils.AppColors
 
 @Composable
 fun PayRentScreen(
+    user: User = User(),
+    amountDue: String = "",
+    dueDate: String = "",
     onPaySuccess: (String) -> Unit,
     onBackClick: () -> Unit
 ) {
-    var selectedMethod by remember { mutableStateOf("UPI") }
+    var selectedMethod by remember { mutableStateOf("UPI (Google Pay)") }
+    var isProcessing by remember { mutableStateOf(false) }
+    var paymentStatus by remember { mutableStateOf("Pending") } // Pending, Processing, Successful, Failed
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    val displayAmount = when {
+        amountDue.isNotBlank() -> amountDue
+        user.monthlyRent.isNotBlank() -> user.monthlyRent
+        else -> "₹15,000"
+    }
+
+    val displayDueDate = when {
+        dueDate.isNotBlank() -> dueDate
+        else -> "Due 15th of the Month"
+    }
 
     Scaffold(
         containerColor = Color.White
@@ -46,24 +62,68 @@ fun PayRentScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             Column(modifier = Modifier.padding(horizontal = 20.dp)) {
-                Text(
-                    text = "Pay Rent",
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = AppColors.TextPrimary
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text(
+                            text = "Pay Rent",
+                            fontSize = 28.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = AppColors.TextPrimary
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "Secure payment verified by backend",
+                            fontSize = 14.sp,
+                            color = AppColors.TextSecondary
+                        )
+                    }
 
-                Spacer(modifier = Modifier.height(4.dp))
+                    // Live Payment Status Chip
+                    val statusBg = when (paymentStatus) {
+                        "Successful" -> Color(0xFFEFFDF5)
+                        "Failed" -> Color(0xFFFEF2F2)
+                        "Processing" -> Color(0xFFEFF6FF)
+                        else -> Color(0xFFFFFBEB)
+                    }
+                    val statusTextCol = when (paymentStatus) {
+                        "Successful" -> AppColors.PrimaryGreen
+                        "Failed" -> Color(0xFFDC2626)
+                        "Processing" -> Color(0xFF2563EB)
+                        else -> Color(0xFFD97706)
+                    }
 
-                Text(
-                    text = "One simple payment. Peace of mind.",
-                    fontSize = 14.sp,
-                    color = AppColors.TextSecondary
-                )
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = statusBg
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(statusTextCol)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = paymentStatus,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = statusTextCol
+                            )
+                        }
+                    }
+                }
 
                 Spacer(modifier = Modifier.height(20.dp))
 
-                // Summary Card
+                // Rent Due Summary Card
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
@@ -89,13 +149,13 @@ fun PayRentScreen(
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
                                 Text(
-                                    text = "Green Residency",
-                                    fontSize = 18.sp,
+                                    text = user.propertyName.ifBlank { "Rental Residence" },
+                                    fontSize = 17.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = AppColors.TextPrimary
                                 )
                                 Text(
-                                    text = "Flat 204, Baner Road, Pune",
+                                    text = user.unitDetails.ifBlank { "Active Lease Unit" },
                                     fontSize = 13.sp,
                                     color = AppColors.TextSecondary
                                 )
@@ -108,51 +168,65 @@ fun PayRentScreen(
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text("Monthly rent", fontSize = 14.sp, color = AppColors.TextSecondary)
-                            Text("₹15,000", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AppColors.TextPrimary)
-                        }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text("Due date", fontSize = 14.sp, color = AppColors.TextSecondary)
-                            Text("5 October", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AppColors.TextPrimary)
-                        }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text("Late fee", fontSize = 14.sp, color = AppColors.TextSecondary)
-                            Text("₹0", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AppColors.TextPrimary)
-                        }
-
-                        Spacer(modifier = Modifier.height(16.dp))
-                        HorizontalDivider(color = AppColors.BorderLight)
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Total amount", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = AppColors.TextPrimary)
-                            Text("₹15,000", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = AppColors.PrimaryGreen)
+                            Column {
+                                Text(
+                                    text = "Monthly Rent Due",
+                                    fontSize = 13.sp,
+                                    color = AppColors.TextSecondary
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = displayAmount,
+                                    fontSize = 26.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = AppColors.TextPrimary
+                                )
+                            }
+
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text(
+                                    text = "Due Date",
+                                    fontSize = 13.sp,
+                                    color = AppColors.TextSecondary
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = displayDueDate,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFFD97706)
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "Paid To Landlord",
+                                fontSize = 13.sp,
+                                color = AppColors.TextSecondary
+                            )
+                            Text(
+                                text = user.landlordName.ifBlank { "Property Landlord" },
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = AppColors.TextPrimary
+                            )
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(28.dp))
+                Spacer(modifier = Modifier.height(24.dp))
 
                 Text(
-                    text = "Choose payment method",
+                    text = "Select Payment Gateway / Method",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = AppColors.TextPrimary
@@ -160,60 +234,115 @@ fun PayRentScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // Methods list
-                PaymentMethodCard(
-                    title = "UPI",
-                    subtitle = "Google Pay, PhonePe, Paytm & more",
-                    icon = Icons.Outlined.Smartphone,
-                    isSelected = selectedMethod == "UPI",
-                    onClick = { selectedMethod = "UPI" }
+                // Payment Options
+                PaymentMethodOption(
+                    title = "UPI (Google Pay, PhonePe, Paytm)",
+                    sub = "Instant gateway verification & digital receipt",
+                    icon = Icons.Outlined.QrCode,
+                    isSelected = selectedMethod.startsWith("UPI"),
+                    onSelect = { selectedMethod = "UPI (Google Pay)" }
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                PaymentMethodCard(
-                    title = "Debit/Credit Card",
-                    subtitle = "Visa, Mastercard or RuPay",
+                PaymentMethodOption(
+                    title = "Debit / Credit Card (Tokenized)",
+                    sub = "Visa, Mastercard, RuPay · Zero sensitive card data stored",
                     icon = Icons.Outlined.CreditCard,
-                    isSelected = selectedMethod == "Debit/Credit Card",
-                    onClick = { selectedMethod = "Debit/Credit Card" }
+                    isSelected = selectedMethod.startsWith("Card"),
+                    onSelect = { selectedMethod = "Card (Tokenized)" }
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                PaymentMethodCard(
+                PaymentMethodOption(
                     title = "Net Banking",
-                    subtitle = "Pay directly from your bank account",
+                    sub = "All major Indian scheduled banks supported",
                     icon = Icons.Outlined.AccountBalance,
-                    isSelected = selectedMethod == "Net Banking",
-                    onClick = { selectedMethod = "Net Banking" }
-                )
-
-                Spacer(modifier = Modifier.height(28.dp))
-
-                AppButton(
-                    text = "Pay ₹15,000",
-                    onClick = { onPaySuccess(selectedMethod) }
+                    isSelected = selectedMethod.startsWith("Net Banking"),
+                    onSelect = { selectedMethod = "Net Banking" }
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
+                // Security Note
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color(0xFFF9FAFB),
+                    border = BorderStroke(1.dp, AppColors.BorderLight),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.VerifiedUser,
-                        contentDescription = null,
-                        tint = AppColors.TextMuted,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "Secure and encrypted payments",
-                        fontSize = 12.sp,
-                        color = AppColors.TextMuted
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Lock,
+                            contentDescription = null,
+                            tint = AppColors.PrimaryGreen,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = "Security guarantee: RentMate does not store banking credentials, PINs, or card CVVs. Payments are processed securely via verified tokens.",
+                            fontSize = 11.sp,
+                            color = AppColors.TextMuted,
+                            lineHeight = 15.sp
+                        )
+                    }
+                }
+
+                if (errorMessage != null) {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0xFFFEF2F2),
+                        border = BorderStroke(1.dp, Color(0xFFFCA5A5)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.ErrorOutline,
+                                contentDescription = null,
+                                tint = Color(0xFFDC2626),
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = errorMessage ?: "Payment initiation failed",
+                                fontSize = 12.sp,
+                                color = Color(0xFFDC2626)
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                if (isProcessing) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(
+                            color = AppColors.PrimaryGreen,
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
+                } else {
+                    AppButton(
+                        text = if (paymentStatus == "Failed") "Retry Payment ($displayAmount)" else "Pay $displayAmount",
+                        onClick = {
+                            isProcessing = true
+                            paymentStatus = "Processing"
+                            errorMessage = null
+                            onPaySuccess(selectedMethod)
+                        }
                     )
                 }
 
@@ -224,84 +353,67 @@ fun PayRentScreen(
 }
 
 @Composable
-private fun PaymentMethodCard(
+private fun PaymentMethodOption(
     title: String,
-    subtitle: String,
+    sub: String,
     icon: ImageVector,
     isSelected: Boolean,
-    onClick: () -> Unit
+    onSelect: () -> Unit
 ) {
     Surface(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onSelect() },
         shape = RoundedCornerShape(16.dp),
         color = if (isSelected) Color(0xFFEFFDF5) else Color.White,
-        border = androidx.compose.foundation.BorderStroke(
-            if (isSelected) 2.dp else 1.dp,
+        border = BorderStroke(
+            1.dp,
             if (isSelected) AppColors.PrimaryGreen else AppColors.BorderLight
         )
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (isSelected) Color.White else AppColors.InputBackground),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = AppColors.PrimaryGreen,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(14.dp))
-                Column {
-                    Text(
-                        text = title,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = AppColors.TextPrimary
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = subtitle,
-                        fontSize = 12.sp,
-                        color = AppColors.TextSecondary
-                    )
-                }
-            }
-
             Box(
                 modifier = Modifier
-                    .size(22.dp)
-                    .clip(CircleShape)
-                    .background(if (isSelected) AppColors.PaidBackground else Color.Transparent)
-                    .border(
-                        1.dp,
-                        if (isSelected) AppColors.PrimaryGreen else AppColors.BorderLight,
-                        CircleShape
-                    ),
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(if (isSelected) Color.White else Color(0xFFF9FAFB)),
                 contentAlignment = Alignment.Center
             ) {
-                if (isSelected) {
-                    Box(
-                        modifier = Modifier
-                            .size(10.dp)
-                            .clip(CircleShape)
-                            .background(AppColors.PrimaryGreen)
-                    )
-                }
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = if (isSelected) AppColors.PrimaryGreen else AppColors.TextSecondary,
+                    modifier = Modifier.size(22.dp)
+                )
             }
+
+            Spacer(modifier = Modifier.width(14.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = AppColors.TextPrimary
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = sub,
+                    fontSize = 12.sp,
+                    color = AppColors.TextSecondary
+                )
+            }
+
+            RadioButton(
+                selected = isSelected,
+                onClick = onSelect,
+                colors = RadioButtonDefaults.colors(
+                    selectedColor = AppColors.PrimaryGreen
+                )
+            )
         }
     }
 }

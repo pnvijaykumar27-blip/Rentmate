@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -34,6 +35,9 @@ fun TenantListScreen(
     onBackClick: () -> Unit,
     onNavigate: (String) -> Unit
 ) {
+    val totalTenants = tenants.size
+    val overdueCount = tenants.count { it.status.equals("Overdue", ignoreCase = true) }
+
     Scaffold(
         containerColor = Color.White,
         bottomBar = {
@@ -86,15 +90,15 @@ fun TenantListScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "10 active tenants",
+                            text = "$totalTenants active tenant(s)",
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             color = AppColors.TextPrimary
                         )
                         Text(
-                            text = "2 vacant units",
+                            text = if (overdueCount > 0) "$overdueCount overdue" else "All paid up to date",
                             fontSize = 13.sp,
-                            color = AppColors.PrimaryGreen,
+                            color = if (overdueCount > 0) Color(0xFFB45309) else AppColors.PrimaryGreen,
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -102,27 +106,51 @@ fun TenantListScreen(
 
                 Spacer(modifier = Modifier.height(20.dp))
 
-                // Tenants list cards
-                tenants.forEach { tenant ->
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 12.dp)
-                            .clickable { /* Tenant detail */ },
+                // Tenant Cards
+                if (tenants.isEmpty()) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        color = Color(0xFFF9FAFB),
                         border = BorderStroke(1.dp, AppColors.BorderLight)
                     ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(
+                            modifier = Modifier.padding(28.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Person,
+                                contentDescription = null,
+                                tint = AppColors.TextMuted,
+                                modifier = Modifier.size(36.dp)
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "No active tenants found in database.",
+                                fontSize = 14.sp,
+                                color = AppColors.TextSecondary
+                            )
+                        }
+                    }
+                } else {
+                    tenants.forEach { tenant ->
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 12.dp)
+                                .clickable { /* Detail */ },
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color.White),
+                            border = BorderStroke(1.dp, AppColors.BorderLight)
+                        ) {
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
                                     Box(
                                         modifier = Modifier
-                                            .size(48.dp)
+                                            .size(46.dp)
                                             .clip(CircleShape)
                                             .background(Color(0xFFEFFDF5)),
                                         contentAlignment = Alignment.Center
@@ -134,8 +162,10 @@ fun TenantListScreen(
                                             color = AppColors.PrimaryGreen
                                         )
                                     }
+
                                     Spacer(modifier = Modifier.width(14.dp))
-                                    Column {
+
+                                    Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = tenant.name,
                                             fontSize = 16.sp,
@@ -145,71 +175,43 @@ fun TenantListScreen(
                                         Spacer(modifier = Modifier.height(2.dp))
                                         Text(
                                             text = tenant.propertyDetails,
-                                            fontSize = 12.sp,
+                                            fontSize = 13.sp,
                                             color = AppColors.TextSecondary
                                         )
                                     }
+
+                                    StatusBadge(status = tenant.status)
                                 }
 
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                    contentDescription = null,
-                                    tint = AppColors.TextMuted,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            }
+                                Spacer(modifier = Modifier.height(14.dp))
 
-                            Spacer(modifier = Modifier.height(14.dp))
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = tenant.phone,
-                                    fontSize = 13.sp,
-                                    color = AppColors.TextSecondary
-                                )
-                                StatusBadge(status = tenant.status)
-                            }
-
-                            Spacer(modifier = Modifier.height(10.dp))
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    text = "Lease ends",
-                                    fontSize = 12.sp,
-                                    color = AppColors.TextMuted
-                                )
-                                Text(
-                                    text = tenant.leaseEnds,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = AppColors.TextPrimary
-                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = tenant.phone,
+                                        fontSize = 13.sp,
+                                        color = AppColors.TextSecondary
+                                    )
+                                    Text(
+                                        text = "Lease ends: ${tenant.leaseEnds}",
+                                        fontSize = 12.sp,
+                                        color = AppColors.TextMuted
+                                    )
+                                }
                             }
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                    text = "Showing 3 of 10 tenants · October 2026",
-                    fontSize = 12.sp,
-                    color = AppColors.TextMuted
-                )
-
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
                 AppButton(
-                    text = "Add Tenant",
+                    text = "Add New Tenant",
                     icon = Icons.Outlined.PersonAdd,
-                    onClick = { /* Add Tenant */ }
+                    onClick = { /* Add tenant */ }
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))

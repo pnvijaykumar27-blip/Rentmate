@@ -34,6 +34,18 @@ fun MessagesScreen(
 ) {
     var searchQuery by remember { mutableStateOf("") }
 
+    val filteredConversations = if (searchQuery.isBlank()) {
+        conversations
+    } else {
+        conversations.filter {
+            it.name.contains(searchQuery, ignoreCase = true) ||
+            it.lastMessage.contains(searchQuery, ignoreCase = true) ||
+            it.category.contains(searchQuery, ignoreCase = true)
+        }
+    }
+
+    val totalUnread = conversations.sumOf { it.unreadCount }
+
     Scaffold(
         containerColor = Color.White,
         bottomBar = {
@@ -65,7 +77,7 @@ fun MessagesScreen(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = "Stay connected with your landlord.",
+                    text = if (userRole == UserRole.TENANT) "Stay connected with your landlord." else "Communicate directly with your tenants.",
                     fontSize = 14.sp,
                     color = AppColors.TextSecondary
                 )
@@ -76,7 +88,7 @@ fun MessagesScreen(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
                     label = "",
-                    placeholder = "Search messages",
+                    placeholder = "Search messages...",
                     leadingIcon = Icons.Outlined.Search
                 )
 
@@ -94,122 +106,133 @@ fun MessagesScreen(
                         color = AppColors.TextPrimary
                     )
                     Text(
-                        text = "2 unread",
+                        text = if (totalUnread > 0) "$totalUnread unread" else "All caught up",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = AppColors.PrimaryGreen
+                        color = if (totalUnread > 0) AppColors.PrimaryGreen else AppColors.TextMuted
                     )
                 }
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                conversations.forEach { conv ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onConversationClick(conv) }
-                            .padding(vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                if (filteredConversations.isEmpty()) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color(0xFFF9FAFB),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, AppColors.BorderLight)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(50.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFFEFFDF5)),
-                            contentAlignment = Alignment.Center
+                        Column(
+                            modifier = Modifier.padding(28.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
-                                text = conv.initials,
-                                fontSize = 17.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = AppColors.PrimaryGreen
+                                text = if (searchQuery.isNotBlank()) "No messages match your search." else "No active conversations yet.",
+                                fontSize = 14.sp,
+                                color = AppColors.TextSecondary
                             )
                         }
-
-                        Spacer(modifier = Modifier.width(14.dp))
-
-                        Column(modifier = Modifier.weight(1f)) {
+                    }
+                } else {
+                    filteredConversations.forEach { conv ->
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 12.dp)
+                                .clickable { onConversationClick(conv) },
+                            shape = RoundedCornerShape(16.dp),
+                            color = Color.White,
+                            border = androidx.compose.foundation.BorderStroke(1.dp, AppColors.BorderLight)
+                        ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier.padding(14.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = conv.name,
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = AppColors.TextPrimary
-                                )
-                                Text(
-                                    text = conv.time,
-                                    fontSize = 12.sp,
-                                    color = AppColors.TextMuted
-                                )
-                            }
+                                Box(
+                                    modifier = Modifier
+                                        .size(46.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0xFFEFFDF5)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = conv.initials,
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = AppColors.PrimaryGreen
+                                    )
+                                }
 
-                            Spacer(modifier = Modifier.height(2.dp))
+                                Spacer(modifier = Modifier.width(14.dp))
 
-                            Text(
-                                text = conv.category,
-                                fontSize = 12.sp,
-                                color = AppColors.PrimaryGreen,
-                                fontWeight = FontWeight.Medium
-                            )
-
-                            Spacer(modifier = Modifier.height(4.dp))
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = conv.lastMessage,
-                                    fontSize = 13.sp,
-                                    color = AppColors.TextSecondary,
-                                    maxLines = 1,
-                                    modifier = Modifier.weight(1f)
-                                )
-
-                                if (conv.unreadCount > 0) {
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Box(
-                                        modifier = Modifier
-                                            .size(20.dp)
-                                            .clip(CircleShape)
-                                            .background(AppColors.PrimaryGreen),
-                                        contentAlignment = Alignment.Center
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
-                                            text = conv.unreadCount.toString(),
-                                            fontSize = 11.sp,
+                                            text = conv.name,
+                                            fontSize = 15.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = Color.White
+                                            color = AppColors.TextPrimary
                                         )
+                                        Text(
+                                            text = conv.time,
+                                            fontSize = 12.sp,
+                                            color = AppColors.TextMuted
+                                        )
+                                    }
+
+                                    Spacer(modifier = Modifier.height(2.dp))
+
+                                    Text(
+                                        text = conv.category,
+                                        fontSize = 12.sp,
+                                        color = AppColors.PrimaryGreen,
+                                        fontWeight = FontWeight.Medium
+                                    )
+
+                                    Spacer(modifier = Modifier.height(4.dp))
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = conv.lastMessage,
+                                            fontSize = 13.sp,
+                                            color = AppColors.TextSecondary,
+                                            maxLines = 1,
+                                            modifier = Modifier.weight(1f)
+                                        )
+
+                                        if (conv.unreadCount > 0) {
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(20.dp)
+                                                    .clip(CircleShape)
+                                                    .background(AppColors.PrimaryGreen),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text(
+                                                    text = conv.unreadCount.toString(),
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = Color.White
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-                    HorizontalDivider(color = AppColors.BorderLight)
                 }
 
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color(0xFFEFFDF5)
-                ) {
-                    Text(
-                        text = "All conversations are linked to your rental at Green Residency, Flat 204.",
-                        fontSize = 13.sp,
-                        color = AppColors.TextSecondary,
-                        modifier = Modifier.padding(16.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(20.dp))
             }
         }
     }

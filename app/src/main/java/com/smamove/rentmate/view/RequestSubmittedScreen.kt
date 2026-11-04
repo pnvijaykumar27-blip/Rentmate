@@ -23,11 +23,13 @@ import com.smamove.rentmate.components.AppBottomNavigation
 import com.smamove.rentmate.components.AppButton
 import com.smamove.rentmate.components.AppTopHeader
 import com.smamove.rentmate.components.StatusBadge
+import com.smamove.rentmate.model.MaintenanceRequest
 import com.smamove.rentmate.model.UserRole
 import com.smamove.rentmate.utils.AppColors
 
 @Composable
 fun RequestSubmittedScreen(
+    request: MaintenanceRequest? = null,
     userRole: UserRole,
     onViewStatusClick: () -> Unit,
     onBackClick: () -> Unit,
@@ -111,27 +113,27 @@ fun RequestSubmittedScreen(
                 ) {
                     Column(modifier = Modifier.padding(20.dp)) {
                         Text(
-                            text = "Kitchen Tap Leakage",
+                            text = request?.title ?: "Maintenance Request",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = AppColors.TextPrimary
                         )
                         Spacer(modifier = Modifier.height(6.dp))
-                        StatusBadge(status = "Submitted")
+                        StatusBadge(status = request?.status ?: "Submitted")
 
                         Spacer(modifier = Modifier.height(18.dp))
                         HorizontalDivider(color = AppColors.BorderLight)
                         Spacer(modifier = Modifier.height(18.dp))
 
-                        SubmittedItemRow(label = "Request ID", value = "RM-M1003")
+                        SubmittedItemRow(label = "Request ID", value = request?.id ?: "Submitted")
                         Spacer(modifier = Modifier.height(12.dp))
-                        SubmittedItemRow(label = "Category", value = "Plumbing")
+                        SubmittedItemRow(label = "Category", value = request?.category ?: "General")
                         Spacer(modifier = Modifier.height(12.dp))
-                        SubmittedItemRow(label = "Priority", value = "Medium")
+                        SubmittedItemRow(label = "Priority", value = request?.priority ?: "Medium")
                         Spacer(modifier = Modifier.height(12.dp))
-                        SubmittedItemRow(label = "Property", value = "Green Residency · 204")
+                        SubmittedItemRow(label = "Property", value = "Active Rental Residence")
                         Spacer(modifier = Modifier.height(12.dp))
-                        SubmittedItemRow(label = "Submitted", value = "3 October 2026")
+                        SubmittedItemRow(label = "Submitted", value = request?.date ?: "Today")
                     }
                 }
 
