@@ -69,7 +69,8 @@ fun TenantDashboardScreen(
                 onNavigate = onNavigate
             )
         }
-    ) { paddingValues ->
+    )
+    { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()

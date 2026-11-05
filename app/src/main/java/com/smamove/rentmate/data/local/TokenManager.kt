@@ -35,6 +35,14 @@ object TokenManager {
     private const val KEY_QA_MAINTENANCE = "qa_show_maintenance"
     private const val KEY_QA_CHAT = "qa_show_chat"
 
+    // Keystore-encrypted credentials for Biometric Unlock
+    private const val KEY_BIO_TOKEN = "biometric_bearer_token"
+    private const val KEY_BIO_USER_ID = "biometric_user_id"
+    private const val KEY_BIO_USER_NAME = "biometric_user_name"
+    private const val KEY_BIO_USER_EMAIL = "biometric_user_email"
+    private const val KEY_BIO_USER_PHONE = "biometric_user_phone"
+    private const val KEY_BIO_USER_ROLE = "biometric_user_role"
+
     private var prefs: SharedPreferences? = null
 
     fun init(context: Context) {
@@ -120,6 +128,56 @@ object TokenManager {
         )
     }
 
+    /**
+     * Persist biometric authentication tokens in Android Keystore EncryptedSharedPreferences.
+     */
+    fun saveBiometricCredentials(token: String, user: User) {
+        prefs?.edit()?.apply {
+            putString(KEY_BIO_TOKEN, token)
+            putString(KEY_BIO_USER_ID, user.id)
+            putString(KEY_BIO_USER_NAME, user.name)
+            putString(KEY_BIO_USER_EMAIL, user.email)
+            putString(KEY_BIO_USER_PHONE, user.phone)
+            putString(KEY_BIO_USER_ROLE, user.role.name)
+            apply()
+        }
+        Log.d(TAG, "Biometric credentials securely saved to Android Keystore.")
+    }
+
+    fun hasBiometricCredentials(): Boolean {
+        return !prefs?.getString(KEY_BIO_TOKEN, null).isNullOrBlank()
+    }
+
+    fun restoreBiometricSession(): User? {
+        val bioToken = prefs?.getString(KEY_BIO_TOKEN, null) ?: return null
+        val id = prefs?.getString(KEY_BIO_USER_ID, null) ?: return null
+        val name = prefs?.getString(KEY_BIO_USER_NAME, "") ?: ""
+        val email = prefs?.getString(KEY_BIO_USER_EMAIL, "") ?: ""
+        val phone = prefs?.getString(KEY_BIO_USER_PHONE, "") ?: ""
+        val roleStr = prefs?.getString(KEY_BIO_USER_ROLE, "TENANT") ?: "TENANT"
+        val role = try {
+            UserRole.valueOf(roleStr)
+        } catch (e: Exception) {
+            UserRole.TENANT
+        }
+
+        saveToken(bioToken)
+        val user = getSavedUser() ?: User(id = id, name = name, email = email, phone = phone, role = role)
+        saveUser(user)
+        Log.d(TAG, "Biometric session restored successfully for user $name (ID: $id).")
+        return user
+    }
+
+    /**
+     * Clear active session token upon logout, preserving biometric credentials and custom URL.
+     */
+    fun clearSession() {
+        prefs?.edit()?.apply {
+            remove(KEY_TOKEN)
+            apply()
+        }
+    }
+
     fun clear() {
         prefs?.edit()?.clear()?.apply()
     }
@@ -153,4 +211,3 @@ object TokenManager {
         }
     }
 }
-

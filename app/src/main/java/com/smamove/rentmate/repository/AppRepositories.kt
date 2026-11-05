@@ -96,6 +96,7 @@ object AuthRepository {
                     )
 
                     TokenManager.saveUser(updatedUser)
+                    TokenManager.saveBiometricCredentials(token, updatedUser)
                     _currentUser.value = updatedUser
                     _isLoading.value = false
                     _successMessage.value = "Welcome back, ${u.name}!"
@@ -210,22 +211,29 @@ object AuthRepository {
                         null
                     }
                     val code = response.code()
-                    val errMsg = serverMsg ?: when (code) {
+                    val errMsg = serverMsg?.takeIf { it.isNotBlank() } ?: when (code) {
+                        400 -> "Invalid registration data. Please verify all required fields."
+                        404 -> "Registration endpoint not found (404) at ${ApiClient.getBaseUrl()}auth/register.php"
+                        405 -> "HTTP Method Not Allowed (405). The server requires a POST request."
                         409 -> "An account with this email address or mobile number already exists."
                         422 -> "Registration validation failed. Please check the entered details."
-                        400 -> "Invalid registration data. Please verify all required fields."
-                        401, 403 -> "Registration request unauthorized or forbidden."
-                        500, 502, 503 -> "Server error (). Please ensure PHP backend is running."
-                        else -> "Registration failed (HTTP )."
+                        500, 502, 503 -> "Server error ($code). Please ensure PHP backend is running."
+                        else -> "Registration failed (HTTP $code: ${response.message().ifBlank { "Server error" }})."
                     }
-                    Log.e(TAG, "Registration failed [HTTP ]:  (raw: )")
+                    Log.e(TAG, "Registration failed [HTTP $code]: $errMsg (raw: $rawError)")
                     _errorMessage.value = errMsg
                     _isLoading.value = false
                     Result.failure(Exception(errMsg))
                 }
             } catch (e: Exception) {
-                val errMsg = "Connection failed (). Check PHP server."
-                Log.e(TAG, "Registration exception: ", e)
+                val detail = when {
+                    !e.message.isNullOrBlank() -> e.message!!
+                    !e.localizedMessage.isNullOrBlank() -> e.localizedMessage!!
+                    e.cause != null && !e.cause?.message.isNullOrBlank() -> e.cause!!.message!!
+                    else -> e.javaClass.simpleName.ifBlank { "Network connection error" }
+                }
+                val errMsg = "Connection failed ($detail). Check that PHP server is running at ${ApiClient.getBaseUrl()}"
+                Log.e(TAG, "Registration exception: $errMsg", e)
                 _errorMessage.value = errMsg
                 _isLoading.value = false
                 Result.failure(Exception(errMsg))
@@ -478,7 +486,7 @@ object AuthRepository {
             } catch (e: Exception) {
                 Log.w(TAG, "Logout remote call failed", e)
             }
-            TokenManager.clear()
+            TokenManager.clearSession()
         }
         _currentUser.value = User()
         PropertyRepository.clear()

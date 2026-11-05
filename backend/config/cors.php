@@ -63,25 +63,17 @@ function send_error(string $message, int $statusCode = 400, $errors = null): voi
  * Parse incoming JSON body or $_POST
  */
 function get_request_data(): array {
-    $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
-    if (stripos($contentType, 'application/json') !== false) {
-        $raw = file_get_contents('php://input');
-        if (!empty($raw)) {
-            $json = json_decode($raw, true);
-            if (is_array($json)) {
-                return $json;
-            }
+    $raw = file_get_contents('php://input');
+    if (!empty($raw)) {
+        // Strip UTF-8 BOM if present
+        $raw = preg_replace('/^\xEF\xBB\xBF/', '', trim($raw));
+        $json = json_decode($raw, true);
+        if (is_array($json) && json_last_error() === JSON_ERROR_NONE) {
+            return $json;
         }
     }
     if (!empty($_POST)) {
         return $_POST;
-    }
-    $raw = file_get_contents('php://input');
-    if (!empty($raw)) {
-        $json = json_decode($raw, true);
-        if (is_array($json)) {
-            return $json;
-        }
     }
     return [];
 }

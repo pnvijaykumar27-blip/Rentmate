@@ -1,4 +1,4 @@
-﻿package com.smamove.rentmate.view
+package com.smamove.rentmate.view
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -29,6 +29,8 @@ import com.smamove.rentmate.data.local.SettingsDataStore
 import com.smamove.rentmate.data.local.TokenManager
 import com.smamove.rentmate.utils.AppColors
 import com.smamove.rentmate.utils.BiometricHelper
+import com.smamove.rentmate.utils.BiometricStatus
+import com.smamove.rentmate.utils.findFragmentActivity
 
 @Composable
 fun LoginScreen(
@@ -42,16 +44,15 @@ fun LoginScreen(
     onBackClick: () -> Unit
 ) {
     val context = LocalContext.current
-    val activity = context as? FragmentActivity
     val settingsDataStore = remember { SettingsDataStore.getInstance(context) }
     val isBiometricEnabled by settingsDataStore.isBiometricEnabled.collectAsState(initial = false)
-    val hasSavedSession = remember {
-        val user = TokenManager.getSavedUser()
-        val token = TokenManager.getToken()
-        user != null && !token.isNullOrBlank()
-    }
+    val hasBiometricCredentials = remember { TokenManager.hasBiometricCredentials() }
+    val biometricAvailability = remember(context) { BiometricHelper.checkBiometricAvailability(context) }
+    val isBiometricHardwareAvailable = biometricAvailability is BiometricStatus.Available || biometricAvailability is BiometricStatus.NotEnrolled
 
-    var email by remember { mutableStateOf("") }
+    val shouldShowBiometric = isBiometricEnabled || hasBiometricCredentials || (isBiometricHardwareAvailable && TokenManager.getSavedUser() != null)
+
+    var email by remember { mutableStateOf(TokenManager.getSavedUser()?.email ?: "") }
     var password by remember { mutableStateOf("") }
     var isPasswordVisible by remember { mutableStateOf(false) }
     var localError by remember { mutableStateOf<String?>(null) }
@@ -286,19 +287,56 @@ fun LoginScreen(
                     }
                 )
 
-                if (isBiometricEnabled && hasSavedSession && activity != null) {
+                if (shouldShowBiometric) {
                     Spacer(modifier = Modifier.height(12.dp))
                     OutlinedButton(
                         onClick = {
+                            val hostActivity = context.findFragmentActivity()
+                            if (hostActivity == null) {
+                                localError = "Unable to launch biometrics: FragmentActivity not attached."
+                                return@OutlinedButton
+                            }
+
+                            val availability = BiometricHelper.checkBiometricAvailability(hostActivity)
+                            if (availability !is BiometricStatus.Available) {
+                                localError = when (availability) {
+                                    is BiometricStatus.NotEnrolled -> "No fingerprint or face registered. Please enroll biometrics in your phone's Settings."
+                                    is BiometricStatus.NoHardware -> "This device does not support biometric authentication."
+                                    is BiometricStatus.HardwareUnavailable -> "Biometric hardware is temporarily unavailable."
+                                    is BiometricStatus.SecurityUpdateRequired -> "Security update required for biometric authentication."
+                                    else -> "Biometric authentication is not supported on this device."
+                                }
+                                return@OutlinedButton
+                            }
+
+                            if (!hasBiometricCredentials && TokenManager.getSavedUser() == null) {
+                                localError = "Please sign in with your password once to link your fingerprint to your account."
+                                return@OutlinedButton
+                            }
+
+                            localError = null
                             BiometricHelper.showBiometricPrompt(
-                                activity = activity,
+                                activity = hostActivity,
                                 title = "Unlock RentMate AI",
-                                subtitle = "Verify your fingerprint or face to sign in",
+                                subtitle = "Touch the fingerprint sensor to sign in",
+                                negativeButtonText = "Use Password",
                                 onSuccess = {
-                                    onBiometricLoginClick?.invoke()
+                                    val restored = TokenManager.restoreBiometricSession()
+                                    if (restored != null || TokenManager.getToken() != null) {
+                                        localError = null
+                                        onBiometricLoginClick?.invoke()
+                                    } else {
+                                        localError = "Session expired. Please sign in with your password."
+                                    }
                                 },
                                 onError = { _, err ->
-                                    localError = "Biometric authentication: $err"
+                                    localError = err.toString()
+                                },
+                                onCancelled = {
+                                    localError = null
+                                },
+                                onFailed = {
+                                    localError = "Fingerprint not recognized. Please try again or use your password."
                                 }
                             )
                         },
@@ -313,7 +351,7 @@ fun LoginScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Fingerprint,
-                            contentDescription = null,
+                            contentDescription = "Fingerprint",
                             tint = AppColors.PrimaryGreen,
                             modifier = Modifier.size(22.dp)
                         )

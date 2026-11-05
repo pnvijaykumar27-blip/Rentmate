@@ -14,6 +14,19 @@ from predict import predict_rental_price, get_model, MODEL_PATH
 
 app = Flask(__name__)
 
+@app.route("/", methods=["GET"])
+def index():
+    """Service status and endpoint documentation."""
+    return jsonify({
+        "service": "RentMate AI - Rental Price Prediction ML Service",
+        "status": "online",
+        "algorithm": "Random Forest Regression",
+        "endpoints": {
+            "health": "GET /health",
+            "predict": "POST /predict or POST /predict-rent"
+        }
+    }), 200
+
 @app.route("/health", methods=["GET"])
 def health():
     """Health check endpoint to verify service and model availability."""
@@ -36,8 +49,9 @@ def health():
     }), 200
 
 @app.route("/predict-rent", methods=["POST"])
+@app.route("/predict", methods=["POST"])
 def predict():
-    """Predicts monthly rental price based on property features."""
+    """Predicts monthly rental price based on property features using Random Forest Regression."""
     if not request.is_json:
         return jsonify({
             "status": "error",
@@ -51,14 +65,20 @@ def predict():
             "message": "Invalid request body; expected JSON object."
         }), 400
 
-    # Validation - support area_sqft, area_sq_ft, and area
-    raw_area = data.get("area_sqft") or data.get("area_sq_ft") or data.get("area", 0)
+    # Validation - support area_sqft, built_up_area, area_sq_ft, area, size
+    raw_area = (
+        data.get("area_sqft")
+        or data.get("built_up_area")
+        or data.get("area_sq_ft")
+        or data.get("area")
+        or data.get("size", 0)
+    )
     try:
         area = float(raw_area)
         if area <= 0:
             return jsonify({
                 "status": "error",
-                "message": "Field 'area_sqft' must be a positive number."
+                "message": "Field 'area_sqft' (or 'built_up_area') must be a positive number."
             }), 400
         # Normalize in data dict
         data["area_sqft"] = area
@@ -73,7 +93,9 @@ def predict():
         return jsonify({
             "status": "success",
             "message": "Rental price predicted successfully.",
-            "data": result
+            "data": result,
+            "predicted_rent": result["predicted_rent"],
+            "currency": result["currency"]
         }), 200
     except FileNotFoundError as e:
         return jsonify({

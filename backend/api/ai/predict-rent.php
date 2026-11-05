@@ -22,12 +22,35 @@ $locality = trim((string)($input['locality'] ?? 'Baner'));
 $propertyType = trim((string)($input['property_type'] ?? 'Apartment'));
 $bhk = (int)($input['bhk'] ?? $input['bedrooms'] ?? 2);
 $bathrooms = (int)($input['bathrooms'] ?? 2);
-$areaSqft = (float)($input['area_sqft'] ?? $input['area_sq_ft'] ?? $input['area'] ?? 1000);
-$furnishing = trim((string)($input['furnishing'] ?? 'Semi-Furnished'));
-$parking = trim((string)($input['parking'] ?? 'Covered'));
-$amenities = isset($input['amenities']) && is_array($input['amenities']) ? $input['amenities'] : [];
-$propertyAge = (int)($input['property_age'] ?? 5);
+$areaSqft = (float)($input['built_up_area'] ?? $input['area_sqft'] ?? $input['area_sq_ft'] ?? $input['area'] ?? 1000);
+$furnishing = trim((string)($input['furnishing'] ?? $input['furnishing_status'] ?? 'Semi-Furnished'));
+$parking = trim((string)($input['parking'] ?? $input['parking_availability'] ?? 'Covered'));
+$propertyAge = (int)($input['property_age'] ?? $input['age'] ?? 5);
 $propertyId = isset($input['property_id']) && (int)$input['property_id'] > 0 ? (int)$input['property_id'] : null;
+
+// Collect amenities from array, string or individual boolean keys
+$amenities = [];
+if (isset($input['amenities'])) {
+    if (is_array($input['amenities'])) {
+        $amenities = $input['amenities'];
+    } elseif (is_string($input['amenities'])) {
+        $amenities = array_filter(array_map('trim', explode(',', $input['amenities'])));
+    }
+}
+$individualAmenities = [
+    'Lift' => !empty($input['lift']),
+    'Gym' => !empty($input['gym']),
+    'Swimming Pool' => !empty($input['swimming_pool']) || !empty($input['swimming pool']) || !empty($input['pool']),
+    'Security' => !empty($input['security']),
+    'Clubhouse' => !empty($input['clubhouse']),
+    'Power Backup' => !empty($input['power_backup']) || !empty($input['power backup']),
+    'Garden' => !empty($input['garden'])
+];
+foreach ($individualAmenities as $name => $present) {
+    if ($present && !in_array($name, $amenities, true)) {
+        $amenities[] = $name;
+    }
+}
 
 // Validation checks
 $errors = [];
@@ -61,10 +84,18 @@ $mlPayload = [
     'bhk' => $bhk,
     'bathrooms' => $bathrooms,
     'area_sqft' => $areaSqft,
+    'built_up_area' => $areaSqft,
     'furnishing' => $furnishing,
     'parking' => $parking,
-    'amenities' => $amenities,
-    'property_age' => $propertyAge
+    'amenities' => array_values($amenities),
+    'property_age' => $propertyAge,
+    'lift' => in_array('Lift', $amenities, true) || !empty($input['lift']) ? 1 : 0,
+    'gym' => in_array('Gym', $amenities, true) || !empty($input['gym']) ? 1 : 0,
+    'swimming_pool' => in_array('Swimming Pool', $amenities, true) || !empty($input['swimming_pool']) || !empty($input['pool']) ? 1 : 0,
+    'security' => in_array('Security', $amenities, true) || !empty($input['security']) ? 1 : 0,
+    'clubhouse' => in_array('Clubhouse', $amenities, true) || !empty($input['clubhouse']) ? 1 : 0,
+    'power_backup' => in_array('Power Backup', $amenities, true) || !empty($input['power_backup']) ? 1 : 0,
+    'garden' => in_array('Garden', $amenities, true) || !empty($input['garden']) ? 1 : 0
 ];
 
 // Call Python Flask ML service via curl with timeout

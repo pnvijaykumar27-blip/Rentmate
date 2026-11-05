@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <!-- Allow cleartext HTTP only for local development on loopback and emulator hosts -->
+    <!-- Allow cleartext HTTP for local development and LAN device access -->
+    <base-config cleartextTrafficPermitted="true" />
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="true">172.23.54.51</domain>
         <domain includeSubdomains="true">172.23.0.0</domain>
@@ -10,7 +11,4 @@
         <domain includeSubdomains="true">192.168.1.0</domain>
         <domain includeSubdomains="true">192.168.0.0</domain>
     </domain-config>
-    <!-- Production defaults strictly enforce HTTPS -->
-    <base-config cleartextTrafficPermitted="false" />
 </network-security-config>
-

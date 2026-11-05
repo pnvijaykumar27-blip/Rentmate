@@ -1,4 +1,4 @@
-package com.smamove.rentmate.view
+﻿package com.smamove.rentmate.view
 
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
@@ -36,6 +36,7 @@ import com.smamove.rentmate.data.local.SettingsDataStore
 import com.smamove.rentmate.model.UserRole
 import com.smamove.rentmate.utils.AppColors
 import com.smamove.rentmate.utils.BiometricHelper
+import com.smamove.rentmate.utils.findFragmentActivity
 import com.smamove.rentmate.utils.BiometricStatus
 import com.smamove.rentmate.viewmodel.AuthViewModel
 import kotlinx.coroutines.launch
@@ -48,7 +49,7 @@ fun SettingsScreen(
     onNavigate: (String) -> Unit
 ) {
     val context = LocalContext.current
-    val activity = context as? FragmentActivity
+    val activity = remember(context) { context.findFragmentActivity() }
     val scope = rememberCoroutineScope()
     val settingsDataStore = remember { SettingsDataStore.getInstance(context) }
 
