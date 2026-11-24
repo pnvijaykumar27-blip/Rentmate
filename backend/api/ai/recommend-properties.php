@@ -15,6 +15,7 @@ $pdo = Database::getConnection();
 
 $propertyId = isset($_GET['property_id']) && (int)$_GET['property_id'] > 0 ? (int)$_GET['property_id'] : null;
 $city = trim((string)($_GET['city'] ?? ''));
+$location = trim((string)($_GET['location'] ?? ''));
 $propertyType = trim((string)($_GET['property_type'] ?? ''));
 $maxRent = isset($_GET['max_rent']) && (float)$_GET['max_rent'] > 0 ? (float)$_GET['max_rent'] : null;
 $bedrooms = isset($_GET['bedrooms']) && (int)$_GET['bedrooms'] > 0 ? (int)$_GET['bedrooms'] : null;
@@ -22,6 +23,7 @@ $limit = min(20, max(1, (int)($_GET['limit'] ?? 5)));
 
 // If property_id provided, use its attributes as the target query profile
 $targetCity = $city;
+$targetLocation = $location;
 $targetType = $propertyType;
 $targetRent = $maxRent;
 $targetBhk = $bedrooms;
@@ -73,6 +75,14 @@ foreach ($candidates as $prop) {
         if (stripos((string)$prop['city'], $targetCity) !== false || stripos($targetCity, (string)$prop['city']) !== false) {
             $score += 40.0;
             $reasons[] = 'Matching city (' . $prop['city'] . ')';
+        }
+    }
+
+    // Locality / Area match (Bonus weight: 20%)
+    if (!empty($targetLocation)) {
+        if (stripos((string)$prop['address'], $targetLocation) !== false || stripos((string)$prop['title'], $targetLocation) !== false) {
+            $score += 20.0;
+            $reasons[] = 'Matching locality (' . $targetLocation . ')';
         }
     }
 

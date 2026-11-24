@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -29,7 +30,7 @@ fun PayRentScreen(
     user: User = User(),
     amountDue: String = "",
     dueDate: String = "",
-    onPaySuccess: (String) -> Unit,
+    onPaySuccess: (String, (Boolean, String?) -> Unit) -> Unit,
     onBackClick: () -> Unit
 ) {
     var selectedMethod by remember { mutableStateOf("UPI (Google Pay)") }
@@ -49,7 +50,7 @@ fun PayRentScreen(
     }
 
     Scaffold(
-        containerColor = Color.White
+        containerColor = AppColors.Background
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -76,24 +77,18 @@ fun PayRentScreen(
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "Secure payment verified by backend",
+                            text = "Secure payment processed by backend",
                             fontSize = 14.sp,
                             color = AppColors.TextSecondary
                         )
                     }
 
                     // Live Payment Status Chip
-                    val statusBg = when (paymentStatus) {
-                        "Successful" -> Color(0xFFEFFDF5)
-                        "Failed" -> Color(0xFFFEF2F2)
-                        "Processing" -> Color(0xFFEFF6FF)
-                        else -> Color(0xFFFFFBEB)
-                    }
-                    val statusTextCol = when (paymentStatus) {
-                        "Successful" -> AppColors.PrimaryGreen
-                        "Failed" -> Color(0xFFDC2626)
-                        "Processing" -> Color(0xFF2563EB)
-                        else -> Color(0xFFD97706)
+                    val (statusBg, statusTextCol) = when (paymentStatus) {
+                        "Successful" -> Pair(AppColors.Secondary, AppColors.PrimaryDark)
+                        "Failed" -> Pair(AppColors.ErrorBg, AppColors.Error)
+                        "Processing" -> Pair(Color(0xFFEFF6FF), Color(0xFF2563EB))
+                        else -> Pair(Color(0xFFFFFBEB), Color(0xFFD97706))
                     }
 
                     Surface(
@@ -107,7 +102,7 @@ fun PayRentScreen(
                             Box(
                                 modifier = Modifier
                                     .size(8.dp)
-                                    .clip(RoundedCornerShape(4.dp))
+                                    .clip(CircleShape)
                                     .background(statusTextCol)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
@@ -124,11 +119,12 @@ fun PayRentScreen(
                 Spacer(modifier = Modifier.height(20.dp))
 
                 // Rent Due Summary Card
-                Card(
+                Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    border = BorderStroke(1.dp, AppColors.BorderLight)
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    shadowElevation = 0.5.dp
                 ) {
                     Column(modifier = Modifier.padding(18.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -136,13 +132,13 @@ fun PayRentScreen(
                                 modifier = Modifier
                                     .size(44.dp)
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(Color(0xFFEFFDF5)),
+                                    .background(AppColors.Secondary),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.Home,
                                     contentDescription = null,
-                                    tint = AppColors.PrimaryGreen,
+                                    tint = AppColors.Primary,
                                     modifier = Modifier.size(24.dp)
                                 )
                             }
@@ -150,7 +146,7 @@ fun PayRentScreen(
                             Column {
                                 Text(
                                     text = user.propertyName.ifBlank { "Rental Residence" },
-                                    fontSize = 17.sp,
+                                    fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = AppColors.TextPrimary
                                 )
@@ -162,9 +158,9 @@ fun PayRentScreen(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(16.dp))
-                        HorizontalDivider(color = AppColors.BorderLight)
-                        Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(14.dp))
+                        HorizontalDivider(color = AppColors.CardBorder)
+                        Spacer(modifier = Modifier.height(14.dp))
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -182,7 +178,7 @@ fun PayRentScreen(
                                     text = displayAmount,
                                     fontSize = 26.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = AppColors.TextPrimary
+                                    color = AppColors.PrimaryDark
                                 )
                             }
 
@@ -195,7 +191,7 @@ fun PayRentScreen(
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = displayDueDate,
-                                    fontSize = 14.sp,
+                                    fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Color(0xFFD97706)
                                 )
@@ -226,8 +222,8 @@ fun PayRentScreen(
                 Spacer(modifier = Modifier.height(24.dp))
 
                 Text(
-                    text = "Select Payment Gateway / Method",
-                    fontSize = 18.sp,
+                    text = "Select Payment Method",
+                    fontSize = 17.sp,
                     fontWeight = FontWeight.Bold,
                     color = AppColors.TextPrimary
                 )
@@ -243,17 +239,17 @@ fun PayRentScreen(
                     onSelect = { selectedMethod = "UPI (Google Pay)" }
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 PaymentMethodOption(
                     title = "Debit / Credit Card (Tokenized)",
-                    sub = "Visa, Mastercard, RuPay · Zero sensitive card data stored",
+                    sub = "Visa, Mastercard, RuPay · Verified secure channel",
                     icon = Icons.Outlined.CreditCard,
                     isSelected = selectedMethod.startsWith("Card"),
                     onSelect = { selectedMethod = "Card (Tokenized)" }
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 PaymentMethodOption(
                     title = "Net Banking",
@@ -267,9 +263,9 @@ fun PayRentScreen(
 
                 // Security Note
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFFF9FAFB),
-                    border = BorderStroke(1.dp, AppColors.BorderLight),
+                    shape = RoundedCornerShape(14.dp),
+                    color = AppColors.SurfaceLight,
+                    border = BorderStroke(1.dp, AppColors.CardBorder),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -279,7 +275,7 @@ fun PayRentScreen(
                         Icon(
                             imageVector = Icons.Outlined.Lock,
                             contentDescription = null,
-                            tint = AppColors.PrimaryGreen,
+                            tint = AppColors.Primary,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(10.dp))
@@ -296,8 +292,8 @@ fun PayRentScreen(
                     Spacer(modifier = Modifier.height(14.dp))
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = Color(0xFFFEF2F2),
-                        border = BorderStroke(1.dp, Color(0xFFFCA5A5)),
+                        color = AppColors.ErrorBg,
+                        border = BorderStroke(1.dp, AppColors.ErrorBorder),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -307,14 +303,14 @@ fun PayRentScreen(
                             Icon(
                                 imageVector = Icons.Outlined.ErrorOutline,
                                 contentDescription = null,
-                                tint = Color(0xFFDC2626),
+                                tint = AppColors.Error,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = errorMessage ?: "Payment initiation failed",
                                 fontSize = 12.sp,
-                                color = Color(0xFFDC2626)
+                                color = AppColors.Error
                             )
                         }
                     }
@@ -330,7 +326,7 @@ fun PayRentScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         CircularProgressIndicator(
-                            color = AppColors.PrimaryGreen,
+                            color = AppColors.Primary,
                             modifier = Modifier.size(28.dp)
                         )
                     }
@@ -341,7 +337,15 @@ fun PayRentScreen(
                             isProcessing = true
                             paymentStatus = "Processing"
                             errorMessage = null
-                            onPaySuccess(selectedMethod)
+                            onPaySuccess(selectedMethod) { success, err ->
+                                isProcessing = false
+                                if (success) {
+                                    paymentStatus = "Successful"
+                                } else {
+                                    paymentStatus = "Failed"
+                                    errorMessage = err ?: "Payment processing failed. Please try again."
+                                }
+                            }
                         }
                     )
                 }
@@ -365,10 +369,10 @@ private fun PaymentMethodOption(
             .fillMaxWidth()
             .clickable { onSelect() },
         shape = RoundedCornerShape(16.dp),
-        color = if (isSelected) Color(0xFFEFFDF5) else Color.White,
+        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f) else MaterialTheme.colorScheme.surface,
         border = BorderStroke(
             1.dp,
-            if (isSelected) AppColors.PrimaryGreen else AppColors.BorderLight
+            if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
         )
     ) {
         Row(
@@ -379,13 +383,13 @@ private fun PaymentMethodOption(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(if (isSelected) Color.White else Color(0xFFF9FAFB)),
+                    .background(if (isSelected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = if (isSelected) AppColors.PrimaryGreen else AppColors.TextSecondary,
+                    tint = if (isSelected) AppColors.Primary else AppColors.TextSecondary,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -395,7 +399,7 @@ private fun PaymentMethodOption(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    fontSize = 15.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = AppColors.TextPrimary
                 )
@@ -411,7 +415,7 @@ private fun PaymentMethodOption(
                 selected = isSelected,
                 onClick = onSelect,
                 colors = RadioButtonDefaults.colors(
-                    selectedColor = AppColors.PrimaryGreen
+                    selectedColor = AppColors.Primary
                 )
             )
         }

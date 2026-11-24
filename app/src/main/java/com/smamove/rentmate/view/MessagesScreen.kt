@@ -1,5 +1,6 @@
 package com.smamove.rentmate.view
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -47,7 +48,7 @@ fun MessagesScreen(
     val totalUnread = conversations.sumOf { it.unreadCount }
 
     Scaffold(
-        containerColor = Color.White,
+        containerColor = AppColors.Background,
         bottomBar = {
             AppBottomNavigation(
                 currentRoute = "messages",
@@ -82,13 +83,13 @@ fun MessagesScreen(
                     color = AppColors.TextSecondary
                 )
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(18.dp))
 
                 AppTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
                     label = "",
-                    placeholder = "Search messages...",
+                    placeholder = "Search conversations...",
                     leadingIcon = Icons.Outlined.Search
                 )
 
@@ -100,8 +101,8 @@ fun MessagesScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Your conversations",
-                        fontSize = 18.sp,
+                        text = "Conversations",
+                        fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
                         color = AppColors.TextPrimary
                     )
@@ -109,7 +110,7 @@ fun MessagesScreen(
                         text = if (totalUnread > 0) "$totalUnread unread" else "All caught up",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (totalUnread > 0) AppColors.PrimaryGreen else AppColors.TextMuted
+                        color = if (totalUnread > 0) AppColors.Primary else AppColors.TextMuted
                     )
                 }
 
@@ -119,11 +120,11 @@ fun MessagesScreen(
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
-                        color = Color(0xFFF9FAFB),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, AppColors.BorderLight)
+                        color = AppColors.SurfaceLight,
+                        border = BorderStroke(1.dp, AppColors.CardBorder)
                     ) {
                         Column(
-                            modifier = Modifier.padding(28.dp),
+                            modifier = Modifier.padding(32.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
@@ -138,28 +139,37 @@ fun MessagesScreen(
                         Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(bottom = 12.dp)
+                                .padding(bottom = 10.dp)
                                 .clickable { onConversationClick(conv) },
                             shape = RoundedCornerShape(16.dp),
-                            color = Color.White,
-                            border = androidx.compose.foundation.BorderStroke(1.dp, AppColors.BorderLight)
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                            shadowElevation = 0.5.dp
                         ) {
                             Row(
                                 modifier = Modifier.padding(14.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                // Avatar circle with initials
+                                val initials = conv.name.split(" ")
+                                    .filter { it.isNotBlank() }
+                                    .take(2)
+                                    .map { it.first().uppercaseChar() }
+                                    .joinToString("")
+                                    .ifBlank { "RM" }
+
                                 Box(
                                     modifier = Modifier
                                         .size(46.dp)
                                         .clip(CircleShape)
-                                        .background(Color(0xFFEFFDF5)),
+                                        .background(AppColors.Secondary),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
-                                        text = conv.initials,
+                                        text = initials,
                                         fontSize = 16.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = AppColors.PrimaryGreen
+                                        color = AppColors.PrimaryDark
                                     )
                                 }
 
@@ -179,21 +189,12 @@ fun MessagesScreen(
                                         )
                                         Text(
                                             text = conv.time,
-                                            fontSize = 12.sp,
+                                            fontSize = 11.sp,
                                             color = AppColors.TextMuted
                                         )
                                     }
 
                                     Spacer(modifier = Modifier.height(2.dp))
-
-                                    Text(
-                                        text = conv.category,
-                                        fontSize = 12.sp,
-                                        color = AppColors.PrimaryGreen,
-                                        fontWeight = FontWeight.Medium
-                                    )
-
-                                    Spacer(modifier = Modifier.height(4.dp))
 
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
@@ -214,7 +215,7 @@ fun MessagesScreen(
                                                 modifier = Modifier
                                                     .size(20.dp)
                                                     .clip(CircleShape)
-                                                    .background(AppColors.PrimaryGreen),
+                                                    .background(AppColors.Primary),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 Text(
@@ -232,7 +233,7 @@ fun MessagesScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(24.dp))
             }
         }
     }

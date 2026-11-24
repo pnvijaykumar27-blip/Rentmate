@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -26,6 +27,8 @@ class SettingsDataStore private constructor(private val context: Context) {
         val KEY_RENT_REMINDERS = booleanPreferencesKey("key_rent_reminders")
         val KEY_MAINTENANCE_UPDATES = booleanPreferencesKey("key_maintenance_updates")
         val KEY_MESSAGE_NOTIFICATIONS = booleanPreferencesKey("key_message_notifications")
+        val KEY_PROFILE_PHOTO_URI = stringPreferencesKey("key_profile_photo_uri")
+        fun getProfilePhotoUriKey(userId: String) = stringPreferencesKey("profile_photo_uri_${userId.ifBlank { "default" }}")
 
         @Volatile
         private var INSTANCE: SettingsDataStore? = null
@@ -106,6 +109,29 @@ class SettingsDataStore private constructor(private val context: Context) {
     suspend fun setMessageNotifications(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[KEY_MESSAGE_NOTIFICATIONS] = enabled
+        }
+    }
+
+    fun getProfilePhotoUri(userId: String = ""): Flow<String?> = dataStore.data
+        .catch { exception ->
+            if (exception is IOException) emit(emptyPreferences()) else throw exception
+        }
+        .map { preferences ->
+            preferences[getProfilePhotoUriKey(userId)] ?: preferences[KEY_PROFILE_PHOTO_URI]
+        }
+
+    suspend fun setProfilePhotoUri(uriString: String?, userId: String = "") {
+        dataStore.edit { preferences ->
+            val key = getProfilePhotoUriKey(userId)
+            if (uriString.isNullOrBlank()) {
+                preferences.remove(key)
+                if (userId.isBlank() || userId == "default") {
+                    preferences.remove(KEY_PROFILE_PHOTO_URI)
+                }
+            } else {
+                preferences[key] = uriString
+                preferences[KEY_PROFILE_PHOTO_URI] = uriString
+            }
         }
     }
 }

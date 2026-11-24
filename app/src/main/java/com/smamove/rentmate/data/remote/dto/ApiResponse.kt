@@ -34,7 +34,16 @@ data class UserDto(
 )
 
 data class PropertiesData(
-    @SerializedName("properties") val properties: List<PropertyDto> = emptyList()
+    @SerializedName("properties") val properties: List<PropertyDto> = emptyList(),
+    @SerializedName("pagination") val pagination: PaginationMetaDto? = null
+)
+
+data class PaginationMetaDto(
+    @SerializedName("total") val total: Int = 0,
+    @SerializedName("page") val page: Int = 1,
+    @SerializedName("limit") val limit: Int = 10,
+    @SerializedName("pages") val pages: Int = 1,
+    @SerializedName("hasMore") val hasMore: Boolean = false
 )
 
 data class PropertyDto(
@@ -46,7 +55,18 @@ data class PropertyDto(
     @SerializedName("status") val status: String,
     @SerializedName("rentAmount") val rentAmount: String,
     @SerializedName("depositAmount") val depositAmount: Double? = null,
-    @SerializedName("description") val description: String? = null
+    @SerializedName("description") val description: String? = null,
+    @SerializedName("imageUrl") val imageUrl: String? = null,
+    @SerializedName("landlordName") val landlordName: String? = null,
+    @SerializedName("landlordPhone") val landlordPhone: String? = null,
+    @SerializedName("propertyType") val propertyType: String? = null,
+    @SerializedName("bedrooms") val bedrooms: Int? = null,
+    @SerializedName("bathrooms") val bathrooms: Int? = null,
+    @SerializedName("areaSqFt") val areaSqFt: Double? = null,
+    @SerializedName("furnishing") val furnishing: String? = null,
+    @SerializedName("parking") val parking: String? = null,
+    @SerializedName("amenities") val amenities: String? = null,
+    @SerializedName("isDemo") val isDemo: Boolean? = null
 )
 
 data class LandlordStatsDto(
@@ -275,5 +295,17 @@ data class ChangePasswordRequest(
     @SerializedName("new_password") val newPassword: String,
     @SerializedName("confirm_password") val confirmPassword: String
 )
+
+data class CreatePropertyRequest(
+    @SerializedName("title") val title: String,
+    @SerializedName("address") val address: String,
+    @SerializedName("city") val city: String,
+    @SerializedName("rent_amount") val rentAmount: Double,
+    @SerializedName("unit_number") val unitNumber: String = "",
+    @SerializedName("deposit_amount") val depositAmount: Double = 0.0,
+    @SerializedName("description") val description: String = "",
+    @SerializedName("status") val status: String = "Vacant"
+)
+
 
 

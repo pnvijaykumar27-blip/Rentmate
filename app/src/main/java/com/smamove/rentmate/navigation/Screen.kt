@@ -1,12 +1,16 @@
 package com.smamove.rentmate.navigation
 
 sealed class Screen(val route: String) {
+    object Splash : Screen("splash")
     object Welcome : Screen("welcome")
     object RoleSelection : Screen("role_selection")
     object Login : Screen("login")
     object SignUp : Screen("signup")
     object Dashboard : Screen("dashboard")
     object Properties : Screen("properties")
+    object PropertyDetail : Screen("property_detail/{propertyId}") {
+        fun createRoute(propertyId: String) = "property_detail/$propertyId"
+    }
     object Tenants : Screen("tenants")
     object Payments : Screen("payments")
     object PayRent : Screen("pay_rent")

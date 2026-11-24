@@ -1,6 +1,8 @@
 package com.smamove.rentmate.view
 
+import android.Manifest
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -22,27 +24,33 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import coil.compose.SubcomposeAsyncImage
+import coil.request.ImageRequest
 import com.smamove.rentmate.components.AppButton
 import com.smamove.rentmate.components.AppTextField
 import com.smamove.rentmate.components.AppTopHeader
 import com.smamove.rentmate.utils.AppColors
+import com.smamove.rentmate.utils.ImageHelper
 
 @Composable
 fun NewMaintenanceRequestScreen(
     propertyName: String = "",
     unitDetails: String = "",
-    onSubmitClick: (String, String, String, String) -> Unit,
+    onSubmitClick: (String, String, String, String, Uri?) -> Unit,
     onBackClick: () -> Unit
 ) {
+    val context = LocalContext.current
     var issueTitle by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("Plumbing") }
     var description by remember { mutableStateOf("") }
     var priority by remember { mutableStateOf("Medium") }
     var selectedImageUri by remember { mutableStateOf<Uri?>(null) }
+    var tempCameraUri by remember { mutableStateOf<Uri?>(null) }
     var validationError by remember { mutableStateOf<String?>(null) }
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
@@ -54,8 +62,47 @@ fun NewMaintenanceRequestScreen(
         }
     )
 
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture()
+    ) { success: Boolean ->
+        if (success && tempCameraUri != null) {
+            selectedImageUri = tempCameraUri
+        }
+    }
+
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted: Boolean ->
+        if (isGranted) {
+            try {
+                val uri = ImageHelper.getTempCameraUri(context)
+                tempCameraUri = uri
+                cameraLauncher.launch(uri)
+            } catch (e: Exception) {
+                Toast.makeText(context, "Failed to launch camera: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+            }
+        } else {
+            Toast.makeText(context, "Camera permission needed to take photo.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    val launchCamera = {
+        val permission = androidx.core.content.ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA)
+        if (permission == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            try {
+                val uri = ImageHelper.getTempCameraUri(context)
+                tempCameraUri = uri
+                cameraLauncher.launch(uri)
+            } catch (e: Exception) {
+                Toast.makeText(context, "Failed to launch camera: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+            }
+        } else {
+            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+        }
+    }
+
     Scaffold(
-        containerColor = Color.White
+        containerColor = AppColors.Background
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -69,7 +116,7 @@ fun NewMaintenanceRequestScreen(
 
             Column(modifier = Modifier.padding(horizontal = 20.dp)) {
                 Text(
-                    text = "New Maintenance Request",
+                    text = "New Request",
                     fontSize = 28.sp,
                     fontWeight = FontWeight.Bold,
                     color = AppColors.TextPrimary
@@ -87,8 +134,9 @@ fun NewMaintenanceRequestScreen(
 
                 // Property Pill Tag
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFFEFFDF5),
+                    shape = RoundedCornerShape(14.dp),
+                    color = AppColors.Secondary,
+                    border = BorderStroke(1.dp, AppColors.MintBorder),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -98,7 +146,7 @@ fun NewMaintenanceRequestScreen(
                         Icon(
                             imageVector = Icons.Outlined.Home,
                             contentDescription = null,
-                            tint = AppColors.PrimaryGreen,
+                            tint = AppColors.Primary,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -125,12 +173,66 @@ fun NewMaintenanceRequestScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                AppTextField(
-                    value = category,
-                    onValueChange = { category = it },
-                    label = "Category",
-                    placeholder = "e.g. Plumbing, Electrical, Appliance, AC"
+                // Quick Category Selector Chips
+                Text(
+                    text = "Category",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = AppColors.TextPrimary
                 )
+                Spacer(modifier = Modifier.height(8.dp))
+                val categories = listOf("Plumbing", "Electrical", "Appliance", "Carpentry", "AC / HVAC", "Other")
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    categories.take(3).forEach { cat ->
+                        val isSelected = category.equals(cat, ignoreCase = true)
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (isSelected) AppColors.Primary else AppColors.SurfaceLight)
+                                .border(1.dp, if (isSelected) AppColors.Primary else AppColors.CardBorder, RoundedCornerShape(10.dp))
+                                .clickable { category = cat }
+                                .padding(vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = cat,
+                                fontSize = 12.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    categories.drop(3).forEach { cat ->
+                        val isSelected = category.equals(cat, ignoreCase = true)
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (isSelected) AppColors.Primary else AppColors.SurfaceLight)
+                                .border(1.dp, if (isSelected) AppColors.Primary else AppColors.CardBorder, RoundedCornerShape(10.dp))
+                                .clickable { category = cat }
+                                .padding(vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = cat,
+                                fontSize = 12.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                }
 
                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -171,10 +273,10 @@ fun NewMaintenanceRequestScreen(
                                 .weight(1f)
                                 .height(44.dp),
                             shape = RoundedCornerShape(12.dp),
-                            color = if (isSelected) Color(0xFFEFFDF5) else Color.White,
+                            color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f) else MaterialTheme.colorScheme.surfaceVariant,
                             border = BorderStroke(
                                 1.dp,
-                                if (isSelected) AppColors.PrimaryGreen else AppColors.BorderLight
+                                if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
                             )
                         ) {
                             Row(
@@ -185,16 +287,16 @@ fun NewMaintenanceRequestScreen(
                                     Icon(
                                         imageVector = Icons.Outlined.Check,
                                         contentDescription = null,
-                                        tint = AppColors.PrimaryGreen,
+                                        tint = AppColors.Primary,
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
                                 }
                                 Text(
                                     text = p,
-                                    fontSize = 14.sp,
+                                    fontSize = 13.sp,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (isSelected) AppColors.PrimaryGreen else AppColors.TextSecondary
+                                    color = if (isSelected) AppColors.PrimaryDark else AppColors.TextSecondary
                                 )
                             }
                         }
@@ -209,7 +311,7 @@ fun NewMaintenanceRequestScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Attach Photo of Issue",
+                        text = "Attach Photo",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
                         color = AppColors.TextPrimary
@@ -217,57 +319,97 @@ fun NewMaintenanceRequestScreen(
                     Text(
                         text = if (selectedImageUri != null) "Photo attached" else "Optional",
                         fontSize = 12.sp,
-                        color = if (selectedImageUri != null) AppColors.PrimaryGreen else AppColors.TextMuted,
+                        color = if (selectedImageUri != null) AppColors.Primary else AppColors.TextMuted,
                         fontWeight = if (selectedImageUri != null) FontWeight.Bold else FontWeight.Normal
                     )
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Upload Box with Image Picker
+                // Upload Box with Image Picker & Camera
                 if (selectedImageUri == null) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(130.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(AppColors.InputBackground)
-                            .border(1.dp, AppColors.BorderLight, RoundedCornerShape(16.dp))
-                            .clickable {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Surface(
+                            onClick = {
                                 photoPickerLauncher.launch(
                                     PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                                 )
                             },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box(
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFFEFFDF5)),
-                                contentAlignment = Alignment.Center
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(100.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            color = AppColors.SurfaceLight,
+                            border = BorderStroke(1.dp, AppColors.CardBorder)
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxSize(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
                             ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.AddAPhoto,
-                                    contentDescription = null,
-                                    tint = AppColors.PrimaryGreen,
-                                    modifier = Modifier.size(24.dp)
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(CircleShape)
+                                        .background(AppColors.Secondary),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.PhotoLibrary,
+                                        contentDescription = null,
+                                        tint = AppColors.Primary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = "Choose Gallery",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = AppColors.PrimaryDark
                                 )
                             }
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = "Tap to choose photo from gallery or camera",
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = AppColors.PrimaryGreen
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = "JPG, PNG or WebP · Up to 5 MB",
-                                fontSize = 11.sp,
-                                color = AppColors.TextMuted
-                            )
+                        }
+
+                        Surface(
+                            onClick = { launchCamera() },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(100.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            color = AppColors.SurfaceLight,
+                            border = BorderStroke(1.dp, AppColors.CardBorder)
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxSize(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(CircleShape)
+                                        .background(AppColors.Secondary),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.PhotoCamera,
+                                        contentDescription = null,
+                                        tint = AppColors.Primary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = "Take Photo",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = AppColors.PrimaryDark
+                                )
+                            }
                         }
                     }
                 } else {
@@ -275,15 +417,29 @@ fun NewMaintenanceRequestScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(160.dp)
+                            .height(180.dp)
                             .clip(RoundedCornerShape(16.dp))
-                            .border(1.5.dp, AppColors.PrimaryGreen, RoundedCornerShape(16.dp))
+                            .border(1.5.dp, AppColors.Primary, RoundedCornerShape(16.dp))
                     ) {
-                        AsyncImage(
-                            model = selectedImageUri,
+                        SubcomposeAsyncImage(
+                            model = ImageRequest.Builder(context)
+                                .data(selectedImageUri)
+                                .crossfade(true)
+                                .build(),
                             contentDescription = "Selected maintenance photo",
                             modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
+                            contentScale = ContentScale.Crop,
+                            loading = {
+                                Box(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(28.dp),
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
                         )
 
                         // Change photo overlay button
@@ -337,26 +493,26 @@ fun NewMaintenanceRequestScreen(
                 if (validationError != null) {
                     Spacer(modifier = Modifier.height(14.dp))
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = Color(0xFFFEF2F2),
-                        border = BorderStroke(1.dp, Color(0xFFFCA5A5)),
+                        shape = RoundedCornerShape(12.dp),
+                        color = AppColors.ErrorBg,
+                        border = BorderStroke(1.dp, AppColors.ErrorBorder),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
-                            modifier = Modifier.padding(10.dp),
+                            modifier = Modifier.padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.ErrorOutline,
                                 contentDescription = null,
-                                tint = Color(0xFFDC2626),
+                                tint = AppColors.Error,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = validationError ?: "",
                                 fontSize = 12.sp,
-                                color = Color(0xFFDC2626)
+                                color = AppColors.Error
                             )
                         }
                     }
@@ -373,7 +529,7 @@ fun NewMaintenanceRequestScreen(
                             validationError = "Please describe the maintenance issue."
                         } else {
                             validationError = null
-                            onSubmitClick(issueTitle.trim(), category.trim(), description.trim(), priority.trim())
+                            onSubmitClick(issueTitle.trim(), category.trim(), description.trim(), priority.trim(), selectedImageUri)
                         }
                     }
                 )

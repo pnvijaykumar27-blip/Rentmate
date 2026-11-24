@@ -11,27 +11,35 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import coil.compose.SubcomposeAsyncImage
+import com.smamove.rentmate.components.AiAssistantCard
 import com.smamove.rentmate.components.AppBottomNavigation
 import com.smamove.rentmate.components.AppButton
-import com.smamove.rentmate.components.AppTopHeader
+import com.smamove.rentmate.components.StatusBadge
 import com.smamove.rentmate.data.local.TokenManager
+import com.smamove.rentmate.data.remote.ApiClient
 import com.smamove.rentmate.model.MaintenanceRequest
-import com.smamove.rentmate.model.QuickActionsConfig
 import com.smamove.rentmate.model.RentalPayment
 import com.smamove.rentmate.model.User
 import com.smamove.rentmate.model.UserRole
 import com.smamove.rentmate.utils.AppColors
+import com.smamove.rentmate.utils.LocationHelper
 
 @Composable
 fun TenantDashboardScreen(
@@ -40,28 +48,44 @@ fun TenantDashboardScreen(
     requests: List<MaintenanceRequest> = emptyList(),
     onNavigate: (String) -> Unit
 ) {
-    val pendingPayment = payments.firstOrNull { it.status.equals("Pending", ignoreCase = true) || it.status.equals("Overdue", ignoreCase = true) }
+    val pendingPayment = payments.firstOrNull { 
+        it.status.equals("Pending", ignoreCase = true) || it.status.equals("Overdue", ignoreCase = true) 
+    }
     val isDue = pendingPayment != null
     val isOverdue = pendingPayment?.status?.equals("Overdue", ignoreCase = true) == true
     val activeRequest = requests.firstOrNull { !it.status.equals("Completed", ignoreCase = true) }
-    var qaConfig by remember { mutableStateOf(TokenManager.getQuickActionsConfig()) }
-    var showConfigDialog by remember { mutableStateOf(false) }
+
+    var showLocationDialog by remember { mutableStateOf(false) }
+    var activeLocationName by remember { mutableStateOf<String?>(null) }
 
     val statusText = when {
-        isOverdue -> "Status: Rent Overdue"
-        isDue -> "Status: Payment Due"
-        payments.isNotEmpty() -> "Status: Rent Paid"
-        else -> "Status: Active"
+        isOverdue -> "Rent Overdue"
+        isDue -> "Payment Due"
+        payments.isNotEmpty() -> "Rent Paid"
+        else -> "Active Lease"
     }
 
     val dueDateText = when {
         pendingPayment != null -> pendingPayment.dateOrDue
         payments.isNotEmpty() -> "All caught up"
-        else -> "No active payments"
+        else -> "Due 15th of the month"
     }
 
+    val userLocationText = activeLocationName ?: when {
+        user.city.isNotBlank() && user.area.isNotBlank() -> "${user.area}, ${user.city}"
+        user.city.isNotBlank() -> user.city
+        else -> "Poonamallee, Chennai"
+    }
+
+    val initials = user.name.split(" ")
+        .filter { it.isNotBlank() }
+        .map { it.first().uppercaseChar() }
+        .firstOrNull()?.toString()
+        ?.takeIf { it.isNotBlank() }
+        ?: "V"
+
     Scaffold(
-        containerColor = Color.White,
+        containerColor = AppColors.BackgroundWhite,
         bottomBar = {
             AppBottomNavigation(
                 currentRoute = "dashboard",
@@ -69,149 +93,289 @@ fun TenantDashboardScreen(
                 onNavigate = onNavigate
             )
         }
-    )
-    { paddingValues ->
+    ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
                 .verticalScroll(rememberScrollState())
         ) {
-            AppTopHeader()
+            // ==================== TOP BAR ====================
+            // [Profile Avatar (LEFT)] [Location Selector Pill (CENTER)] [Notification Button (RIGHT)]
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // 1. Profile Button – LEFT (extreme left)
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .border(1.5.dp, AppColors.PrimaryGreen, CircleShape)
+                        .clickable { onNavigate("profile") },
+                    contentAlignment = Alignment.Center
+                ) {
+                    val fullUrl = user.getFullProfileImageUrl(ApiClient.getBaseUrl())
+                    val photoModel: Any = if (fullUrl.startsWith("/")) java.io.File(fullUrl) else fullUrl
+                    if (fullUrl.isNotBlank()) {
+                        SubcomposeAsyncImage(
+                            model = photoModel,
+                            contentDescription = "Profile Photo",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop,
+                            error = {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(AppColors.SecondaryMint),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = initials,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = AppColors.PrimaryGreen
+                                    )
+                                }
+                            }
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(AppColors.SecondaryMint),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = initials,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = AppColors.PrimaryGreen
+                            )
+                        }
+                    }
+                }
 
-            Spacer(modifier = Modifier.height(8.dp))
+                // 2. Location Button – CENTER (middle pill with location icon, address, and dropdown arrow)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = AppColors.SecondaryMint,
+                        border = BorderStroke(1.dp, AppColors.MintBorder),
+                        modifier = Modifier.clickable { showLocationDialog = true }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.LocationOn,
+                                contentDescription = "Location",
+                                tint = AppColors.PrimaryGreen,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = userLocationText,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = AppColors.TextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Icon(
+                                imageVector = Icons.Outlined.KeyboardArrowDown,
+                                contentDescription = null,
+                                tint = AppColors.TextSecondary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                }
 
+                // 3. Notification Button – RIGHT (extreme right)
+                IconButton(
+                    onClick = { onNavigate("messages") },
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surface)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Outlined.Notifications,
+                            contentDescription = "Notifications",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .background(MaterialTheme.colorScheme.primary, CircleShape)
+                                .border(1.5.dp, MaterialTheme.colorScheme.surface, CircleShape)
+                                .align(Alignment.TopEnd)
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // ==================== GREETING HEADER ====================
             Column(modifier = Modifier.padding(horizontal = 20.dp)) {
                 Text(
-                    text = "Good Day,\n${user.name.ifBlank { "Tenant" }}",
+                    text = "Good Day,\n${user.name.ifBlank { "Aarav Shah" }}",
                     fontSize = 28.sp,
                     fontWeight = FontWeight.Bold,
                     color = AppColors.TextPrimary,
-                    lineHeight = 34.sp
+                    lineHeight = 34.sp,
+                    letterSpacing = (-0.5).sp
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Text(
+                    text = "${user.propertyName.ifBlank { "Green Residency" }} · ${user.unitDetails.ifBlank { "Flat 204, Baner" }}",
+                    fontSize = 13.sp,
+                    color = AppColors.TextSecondary
                 )
 
                 Spacer(modifier = Modifier.height(20.dp))
 
-                // Main Residence Card
+                // ==================== GREEN AI ASSISTANT CARD ====================
+                AiAssistantCard(
+                    onTryPredictionClick = { onNavigate("rental_prediction") }
+                )
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                // ==================== RENT DUE SOON SECTION ====================
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Rent Due Soon",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = AppColors.TextPrimary
+                    )
+                    StatusBadge(status = statusText)
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Highlight Card for Rent
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = Color(0xFFEFFDF5)
-                    )
+                        containerColor = AppColors.SurfaceLight
+                    ),
+                    border = BorderStroke(1.dp, AppColors.BorderLight)
                 ) {
-                    Column(modifier = Modifier.padding(20.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(Color.White),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Home,
-                                    contentDescription = null,
-                                    tint = AppColors.PrimaryGreen,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text(
-                                    text = user.propertyName.ifBlank { "Rental Residence" },
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = AppColors.TextPrimary
-                                )
-                                Text(
-                                    text = user.unitDetails.ifBlank { "Active Lease Unit" },
-                                    fontSize = 13.sp,
-                                    color = AppColors.TextSecondary
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
+                    Column(modifier = Modifier.padding(18.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column {
                                 Text(
                                     text = "Monthly Rent",
                                     fontSize = 12.sp,
-                                    color = AppColors.TextSecondary
+                                    color = AppColors.TextSecondary,
+                                    fontWeight = FontWeight.Medium
                                 )
-                                Row(verticalAlignment = Alignment.Bottom) {
-                                    Text(
-                                        text = user.monthlyRent.ifBlank { "₹0" },
-                                        fontSize = 24.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = AppColors.TextPrimary
-                                    )
-                                    Text(
-                                        text = " / month",
-                                        fontSize = 13.sp,
-                                        color = AppColors.TextSecondary,
-                                        modifier = Modifier.padding(bottom = 3.dp)
-                                    )
-                                }
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = pendingPayment?.amount ?: user.monthlyRent.ifBlank { "₹15,000" },
+                                    fontSize = 26.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = AppColors.TextPrimary
+                                )
                             }
 
-                            Column(horizontalAlignment = Alignment.End) {
-                                Text(
-                                    text = "Rent Due Status",
-                                    fontSize = 12.sp,
-                                    color = AppColors.TextSecondary
-                                )
-                                Text(
-                                    text = dueDateText,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (isOverdue) Color(0xFFB45309) else AppColors.TextPrimary
+                            Box(
+                                modifier = Modifier
+                                    .size(46.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(AppColors.SecondaryMint),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.AccountBalanceWallet,
+                                    contentDescription = null,
+                                    tint = AppColors.PrimaryGreen,
+                                    modifier = Modifier.size(24.dp)
                                 )
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(14.dp))
 
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(8.dp)
-                                    .background(
-                                        if (isOverdue) Color(0xFFB45309) else AppColors.PrimaryGreen,
-                                        CircleShape
-                                    )
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Schedule,
+                                    contentDescription = null,
+                                    tint = if (isOverdue) AppColors.ErrorRed else AppColors.TextSecondary,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = dueDateText,
+                                    fontSize = 12.sp,
+                                    color = if (isOverdue) AppColors.ErrorRed else AppColors.TextSecondary,
+                                    fontWeight = if (isOverdue) FontWeight.Bold else FontWeight.Normal
+                                )
+                            }
+
                             Text(
-                                text = statusText,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = if (isOverdue) Color(0xFFB45309) else AppColors.TextPrimary
+                                text = "View Receipts",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = AppColors.PrimaryGreen,
+                                modifier = Modifier.clickable { onNavigate("receipt") }
                             )
                         }
 
                         Spacer(modifier = Modifier.height(16.dp))
 
                         AppButton(
-                            text = if (isDue) "Pay Rent" else "View Payment History",
+                            text = if (isOverdue) "Pay Overdue Rent" else if (isDue) "Pay Rent" else "View Payment History",
+                            icon = Icons.Outlined.Payment,
                             onClick = {
                                 if (isDue) onNavigate("pay_rent") else onNavigate("payments")
-                            }
+                            },
+                            backgroundColor = if (isOverdue) AppColors.ErrorRed else AppColors.PrimaryGreen,
+                            height = 46.dp
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(28.dp))
+                Spacer(modifier = Modifier.height(26.dp))
 
-                // Section: Your rental at a glance
+                // ==================== QUICK ACTIONS ====================
                 Text(
-                    text = "Your rental at a glance",
-                    fontSize = 20.sp,
+                    text = "Quick Actions",
+                    fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = AppColors.TextPrimary
                 )
@@ -220,317 +384,343 @@ fun TenantDashboardScreen(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    GlanceCard(
+                    TenantQuickActionItem(
+                        title = "Pay Rent",
                         icon = Icons.Outlined.AccountBalanceWallet,
-                        label = "Rent Status",
-                        mainVal = if (isOverdue) "Overdue" else if (isDue) "Due" else if (payments.isNotEmpty()) "Paid" else "No Dues",
-                        subText = pendingPayment?.amount ?: user.monthlyRent.ifBlank { "₹0" },
-                        modifier = Modifier.weight(1f),
-                        onClick = { onNavigate("payments") }
+                        onClick = { onNavigate("pay_rent") }
                     )
-                    GlanceCard(
+                    TenantQuickActionItem(
+                        title = "Maintenance",
                         icon = Icons.Outlined.Build,
-                        label = "Maintenance",
-                        mainVal = activeRequest?.status ?: if (requests.isNotEmpty()) "Completed" else "No Issues",
-                        subText = activeRequest?.title ?: "${requests.size} total requests",
-                        modifier = Modifier.weight(1f),
-                        onClick = { onNavigate("maintenance") }
+                        onClick = { onNavigate("new_maintenance") }
                     )
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    GlanceCard(
-                        icon = Icons.Outlined.Description,
-                        label = "Agreement",
-                        mainVal = if (user.leaseEnds.isNotBlank()) "Active" else "None",
-                        subText = if (user.leaseEnds.isNotBlank()) "Ends ${user.leaseEnds}" else "No active lease",
-                        modifier = Modifier.weight(1f),
-                        onClick = { onNavigate("profile") }
+                    TenantQuickActionItem(
+                        title = "Receipt",
+                        icon = Icons.Outlined.ReceiptLong,
+                        onClick = { onNavigate("receipt") }
                     )
-                    GlanceCard(
-                        icon = Icons.Outlined.Person,
-                        label = "Landlord",
-                        mainVal = user.landlordName.ifBlank { "Direct Contact" },
-                        subText = if (user.landlordName.isNotBlank()) "Direct Contact" else "Unassigned",
-                        modifier = Modifier.weight(1f),
-                        onClick = { onNavigate("chat") }
+                    TenantQuickActionItem(
+                        title = "Chat",
+                        icon = Icons.Outlined.ChatBubbleOutline,
+                        onClick = { onNavigate("messages") }
                     )
                 }
 
                 Spacer(modifier = Modifier.height(28.dp))
 
-                // Optional & Configurable Quick Actions Section Header
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = "Quick Actions",
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = AppColors.TextPrimary
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = Color(0xFFEFFDF5)
-                        ) {
-                            Text(
-                                text = "Configurable",
-                                fontSize = 11.sp,
-                                color = AppColors.PrimaryGreen,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-
-                    TextButton(
-                        onClick = { showConfigDialog = true },
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Tune,
-                            contentDescription = "Customize",
-                            tint = AppColors.PrimaryGreen,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "Customize",
-                            fontSize = 13.sp,
-                            color = AppColors.PrimaryGreen,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
+                // ==================== OVERVIEW AT A GLANCE ====================
+                Text(
+                    text = "Rental Overview",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = AppColors.TextPrimary
+                )
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                if (!qaConfig.isVisible || !qaConfig.hasAnyEnabled) {
-                    // Collapsed / Hidden State with option to re-enable
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { showConfigDialog = true },
-                        shape = RoundedCornerShape(16.dp),
-                        color = Color(0xFFF9FAFB),
-                        border = BorderStroke(1.dp, AppColors.BorderLight)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(Color.White),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Tune,
-                                        contentDescription = null,
-                                        tint = AppColors.TextSecondary,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Column {
-                                    Text(
-                                        text = "Quick Actions Hidden",
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = AppColors.TextPrimary
-                                    )
-                                    Text(
-                                        text = "Tap Customize to enable desired features",
-                                        fontSize = 12.sp,
-                                        color = AppColors.TextMuted
-                                    )
-                                }
-                            }
-                            Text(
-                                text = "Enable",
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = AppColors.PrimaryGreen
-                            )
-                        }
-                    }
-                } else {
-                    // Active Configured Cards Grid (2 columns)
-                    val enabledCards = mutableListOf<@Composable () -> Unit>()
-
-                    if (qaConfig.showPayRent) {
-                        enabledCards.add {
-                            QuickActionCard(
-                                icon = Icons.Outlined.AccountBalanceWallet,
-                                title = "Pay Rent",
-                                badgeText = if (isOverdue) "Overdue" else if (isDue) (pendingPayment?.amount ?: "Due") else "Paid",
-                                badgeColor = if (isOverdue) Color(0xFFDC2626) else if (isDue) Color(0xFFD97706) else AppColors.PrimaryGreen,
-                                description = if (isDue) "Pending rent due" else "Initiate rent payment",
-                                onClick = { onNavigate("pay_rent") }
-                            )
-                        }
-                    }
-
-                    if (qaConfig.showReceipts) {
-                        enabledCards.add {
-                            val paidCount = payments.count { it.status.equals("Paid", ignoreCase = true) }
-                            QuickActionCard(
-                                icon = Icons.Outlined.Receipt,
-                                title = "Receipts",
-                                badgeText = if (paidCount > 0) "$paidCount Paid" else "History",
-                                badgeColor = AppColors.PrimaryGreen,
-                                description = "Payment history & PDF",
-                                onClick = { onNavigate("receipt") }
-                            )
-                        }
-                    }
-
-                    if (qaConfig.showMaintenance) {
-                        enabledCards.add {
-                            QuickActionCard(
-                                icon = Icons.Outlined.Build,
-                                title = "Maintenance",
-                                badgeText = activeRequest?.status ?: "New Issue",
-                                badgeColor = if (activeRequest != null) Color(0xFF2563EB) else AppColors.PrimaryGreen,
-                                description = "Submit & track repairs",
-                                onClick = { onNavigate("new_maintenance") }
-                            )
-                        }
-                    }
-
-                    if (qaConfig.showChat) {
-                        enabledCards.add {
-                            QuickActionCard(
-                                icon = Icons.Outlined.ChatBubbleOutline,
-                                title = "Chat Box",
-                                badgeText = user.landlordName.ifBlank { "Landlord" },
-                                badgeColor = AppColors.PrimaryGreen,
-                                description = "Tenant-landlord chat",
-                                onClick = { onNavigate("chat") }
-                            )
-                        }
-                    }
-
-                    for (i in enabledCards.indices step 2) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Box(modifier = Modifier.weight(1f)) {
-                                enabledCards[i]()
-                            }
-                            if (i + 1 < enabledCards.size) {
-                                Box(modifier = Modifier.weight(1f)) {
-                                    enabledCards[i + 1]()
-                                }
-                            } else {
-                                Spacer(modifier = Modifier.weight(1f))
-                            }
-                        }
-                        if (i + 2 < enabledCards.size) {
-                            Spacer(modifier = Modifier.height(10.dp))
-                        }
-                    }
-                }
-
-                if (showConfigDialog) {
-                    QuickActionsConfigDialog(
-                        currentConfig = qaConfig,
-                        onDismiss = { showConfigDialog = false },
-                        onSave = { updated ->
-                            qaConfig = updated
-                            TokenManager.saveQuickActionsConfig(updated)
-                            showConfigDialog = false
-                        }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    OverviewGlanceCard(
+                        icon = Icons.Outlined.Home,
+                        label = "Agreement",
+                        title = if (user.leaseEnds.isNotBlank()) "Active Lease" else "Verified Lease",
+                        subtitle = if (user.leaseEnds.isNotBlank()) "Ends ${user.leaseEnds}" else "Ends 30 Sep 2027",
+                        modifier = Modifier.weight(1f),
+                        onClick = { onNavigate("profile") }
+                    )
+                    OverviewGlanceCard(
+                        icon = Icons.Outlined.Person,
+                        label = "Landlord",
+                        title = user.landlordName.ifBlank { "Rajesh Mehta" },
+                        subtitle = "Direct Contact",
+                        modifier = Modifier.weight(1f),
+                        onClick = { onNavigate("messages") }
                     )
                 }
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
-                // AI Rental Price Predictor Banner
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onNavigate("rental_prediction") },
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color(0xFFEFFDF5),
-                    border = BorderStroke(1.dp, Color(0xFFBBF7D0))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(AppColors.PrimaryGreen),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.AutoAwesome,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(14.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "AI Rental Price Predictor",
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = AppColors.TextPrimary
-                            )
-                            Text(
-                                text = "Estimate fair market rent using Random Forest ML",
-                                fontSize = 12.sp,
-                                color = AppColors.TextSecondary
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = null,
-                            tint = AppColors.PrimaryGreen
-                        )
-                    }
+                    OverviewGlanceCard(
+                        icon = Icons.Outlined.Build,
+                        label = "Maintenance",
+                        title = activeRequest?.status ?: if (requests.isNotEmpty()) "All Resolved" else "No Issues",
+                        subtitle = activeRequest?.title ?: "${requests.size} total tickets",
+                        modifier = Modifier.weight(1f),
+                        onClick = { onNavigate("maintenance") }
+                    )
+                    OverviewGlanceCard(
+                        icon = Icons.Outlined.AutoAwesome,
+                        label = "AI Valuation",
+                        title = "Rental Model",
+                        subtitle = "85.02% Accuracy",
+                        modifier = Modifier.weight(1f),
+                        onClick = { onNavigate("rental_prediction") }
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(24.dp))
             }
         }
     }
+
+    if (showLocationDialog) {
+        var query by remember { mutableStateOf("") }
+
+        AlertDialog(
+            onDismissRequest = { showLocationDialog = false },
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Outlined.LocationOn,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Select Rental Location",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp,
+                        color = AppColors.TextPrimary
+                    )
+                }
+            },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 420.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "Search or select from Chennai rental hubs and other predefined cities.",
+                        fontSize = 12.sp,
+                        color = AppColors.TextSecondary
+                    )
+
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = { Text("Search location (e.g. Poonamallee, T. Nagar)...", fontSize = 12.sp, color = AppColors.TextMuted) },
+                        leadingIcon = {
+                            Icon(Icons.Outlined.Search, contentDescription = null, tint = AppColors.TextSecondary, modifier = Modifier.size(18.dp))
+                        },
+                        trailingIcon = {
+                            if (query.isNotEmpty()) {
+                                IconButton(onClick = { query = "" }) {
+                                    Icon(Icons.Outlined.Close, contentDescription = "Clear", tint = AppColors.TextSecondary, modifier = Modifier.size(16.dp))
+                                }
+                            }
+                        },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+
+                    Text(
+                        text = "Predefined Chennai Locations",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+
+                    LocationHelper.CHENNAI_PREDEFINED_LOCATIONS.filter {
+                        query.isBlank() || it.locality.contains(query, ignoreCase = true) || it.displayName.contains(query, ignoreCase = true)
+                    }.forEach { loc ->
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    activeLocationName = "${loc.locality}, ${loc.city}"
+                                    showLocationDialog = false
+                                }
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.LocationOn,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Column {
+                                        Text(
+                                            text = loc.locality,
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = "${loc.city}, ${loc.state} ${loc.postalCode}",
+                                            fontSize = 11.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    Text(
+                        text = "Other Metros & Locations",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = AppColors.TextSecondary
+                    )
+
+                    LocationHelper.OTHER_PREDEFINED_LOCATIONS.filter {
+                        query.isBlank() || it.locality.contains(query, ignoreCase = true) || it.city.contains(query, ignoreCase = true)
+                    }.forEach { loc ->
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    activeLocationName = "${loc.locality}, ${loc.city}"
+                                    showLocationDialog = false
+                                }
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.LocationOn,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Column {
+                                        Text(
+                                            text = loc.locality,
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = "${loc.city}, ${loc.state}",
+                                            fontSize = 11.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showLocationDialog = false
+                        onNavigate("properties")
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    )
+                ) {
+                    Text("Browse Properties")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLocationDialog = false }) {
+                    Text("Close", color = AppColors.TextSecondary)
+                }
+            }
+        )
+    }
 }
 
 @Composable
-private fun GlanceCard(
+private fun TenantQuickActionItem(
+    title: String,
+    icon: ImageVector,
+    onClick: () -> Unit
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable { onClick() }
+            .padding(vertical = 4.dp, horizontal = 2.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(54.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(AppColors.SecondaryMint)
+                .border(1.dp, AppColors.MintBorder, RoundedCornerShape(18.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = title,
+                tint = AppColors.PrimaryGreen,
+                modifier = Modifier.size(24.dp)
+            )
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = title,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = AppColors.TextPrimary
+        )
+    }
+}
+
+@Composable
+private fun OverviewGlanceCard(
     icon: ImageVector,
     label: String,
-    mainVal: String,
-    subText: String,
+    title: String,
+    subtitle: String,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    Surface(
-        modifier = modifier.clickable { onClick() },
-        shape = RoundedCornerShape(16.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, AppColors.BorderLight)
+    Card(
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
+            .clickable { onClick() },
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(
@@ -540,33 +730,31 @@ private fun GlanceCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(34.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(Color(0xFFEFFDF5)),
+                        .background(MaterialTheme.colorScheme.secondaryContainer),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
                         tint = AppColors.PrimaryGreen,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                 }
+                Text(
+                    text = label,
+                    fontSize = 11.sp,
+                    color = AppColors.TextMuted,
+                    fontWeight = FontWeight.Medium
+                )
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             Text(
-                text = label,
-                fontSize = 12.sp,
-                color = AppColors.TextSecondary
-            )
-
-            Spacer(modifier = Modifier.height(2.dp))
-
-            Text(
-                text = mainVal,
-                fontSize = 16.sp,
+                text = title,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = AppColors.TextPrimary,
                 maxLines = 1
@@ -575,342 +763,11 @@ private fun GlanceCard(
             Spacer(modifier = Modifier.height(2.dp))
 
             Text(
-                text = subText,
-                fontSize = 11.sp,
-                color = AppColors.TextMuted,
-                maxLines = 1
-            )
-        }
-    }
-}
-
-@Composable
-private fun QuickActionItem(
-    icon: ImageVector,
-    label: String,
-    onClick: () -> Unit
-) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.clickable { onClick() }
-    ) {
-        Box(
-            modifier = Modifier
-                .size(56.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(Color(0xFFEFFDF5)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                tint = AppColors.PrimaryGreen,
-                modifier = Modifier.size(26.dp)
-            )
-        }
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = label,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium,
-            color = AppColors.TextPrimary
-        )
-    }
-}
-
-@Composable
-private fun QuickActionCard(
-    icon: ImageVector,
-    title: String,
-    badgeText: String,
-    badgeColor: Color,
-    description: String,
-    onClick: () -> Unit
-) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() },
-        shape = RoundedCornerShape(16.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, Color(0xFFE5E7EB))
-    ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFFEFFDF5)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = title,
-                        tint = AppColors.PrimaryGreen,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = badgeColor.copy(alpha = 0.12f)
-                ) {
-                    Text(
-                        text = badgeText,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = badgeColor,
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                        maxLines = 1
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            Text(
-                text = title,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                color = AppColors.TextPrimary
-            )
-
-            Spacer(modifier = Modifier.height(2.dp))
-
-            Text(
-                text = description,
-                fontSize = 11.sp,
+                text = subtitle,
+                fontSize = 12.sp,
                 color = AppColors.TextSecondary,
                 maxLines = 1
             )
         }
-    }
-}
-
-@Composable
-private fun QuickActionsConfigDialog(
-    currentConfig: QuickActionsConfig,
-    onDismiss: () -> Unit,
-    onSave: (QuickActionsConfig) -> Unit
-) {
-    var isVisible by remember { mutableStateOf(currentConfig.isVisible) }
-    var showPayRent by remember { mutableStateOf(currentConfig.showPayRent) }
-    var showReceipts by remember { mutableStateOf(currentConfig.showReceipts) }
-    var showMaintenance by remember { mutableStateOf(currentConfig.showMaintenance) }
-    var showChat by remember { mutableStateOf(currentConfig.showChat) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(Color(0xFFEFFDF5)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Tune,
-                        contentDescription = null,
-                        tint = AppColors.PrimaryGreen,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(10.dp))
-                Column {
-                    Text(
-                        text = "Customize Quick Actions",
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = AppColors.TextPrimary
-                    )
-                    Text(
-                        text = "Tenant Dashboard Options",
-                        fontSize = 12.sp,
-                        color = AppColors.TextSecondary
-                    )
-                }
-            }
-        },
-        text = {
-            Column {
-                Text(
-                    text = "Configure which quick action cards appear on your dashboard. You can enable, disable or hide any action.",
-                    fontSize = 13.sp,
-                    color = AppColors.TextSecondary,
-                    lineHeight = 18.sp
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Section visibility master toggle
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFFF9FAFB),
-                    border = BorderStroke(1.dp, AppColors.BorderLight),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Show Quick Actions Section",
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = AppColors.TextPrimary
-                            )
-                            Text(
-                                text = if (isVisible) "Visible on dashboard" else "Hidden from dashboard",
-                                fontSize = 11.sp,
-                                color = AppColors.TextMuted
-                            )
-                        }
-                        Switch(
-                            checked = isVisible,
-                            onCheckedChange = { isVisible = it },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = Color.White,
-                                checkedTrackColor = AppColors.PrimaryGreen
-                            )
-                        )
-                    }
-                }
-
-                if (isVisible) {
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Text(
-                        text = "Select Visible Action Cards",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = AppColors.TextPrimary
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    ConfigToggleItem(
-                        icon = Icons.Outlined.AccountBalanceWallet,
-                        title = "1. Pay Rent",
-                        subtitle = "Pending rent & payment gateway",
-                        checked = showPayRent,
-                        onCheckedChange = { showPayRent = it }
-                    )
-
-                    ConfigToggleItem(
-                        icon = Icons.Outlined.Receipt,
-                        title = "2. Receipts",
-                        subtitle = "Payment history & PDF downloads",
-                        checked = showReceipts,
-                        onCheckedChange = { showReceipts = it }
-                    )
-
-                    ConfigToggleItem(
-                        icon = Icons.Outlined.Build,
-                        title = "3. Maintenance Request",
-                        subtitle = "Complaints with photo capture",
-                        checked = showMaintenance,
-                        onCheckedChange = { showMaintenance = it }
-                    )
-
-                    ConfigToggleItem(
-                        icon = Icons.Outlined.ChatBubbleOutline,
-                        title = "4. Chat Box",
-                        subtitle = "Tenant-landlord messaging",
-                        checked = showChat,
-                        onCheckedChange = { showChat = it }
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    onSave(
-                        QuickActionsConfig(
-                            isVisible = isVisible,
-                            showPayRent = showPayRent,
-                            showReceipts = showReceipts,
-                            showMaintenance = showMaintenance,
-                            showChat = showChat
-                        )
-                    )
-                },
-                colors = ButtonDefaults.buttonColors(containerColor = AppColors.PrimaryGreen),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Text("Save Preferences", fontWeight = FontWeight.Bold, color = Color.White)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel", color = AppColors.TextSecondary)
-            }
-        },
-        containerColor = Color.White,
-        shape = RoundedCornerShape(20.dp)
-    )
-}
-
-@Composable
-private fun ConfigToggleItem(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onCheckedChange(!checked) }
-            .padding(vertical = 6.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.weight(1f)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(if (checked) Color(0xFFEFFDF5) else Color(0xFFF3F4F6)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = if (checked) AppColors.PrimaryGreen else AppColors.TextSecondary,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(10.dp))
-            Column {
-                Text(
-                    text = title,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = AppColors.TextPrimary
-                )
-                Text(
-                    text = subtitle,
-                    fontSize = 11.sp,
-                    color = AppColors.TextMuted
-                )
-            }
-        }
-        Checkbox(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            colors = CheckboxDefaults.colors(checkedColor = AppColors.PrimaryGreen)
-        )
     }
 }

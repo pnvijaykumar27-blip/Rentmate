@@ -1,4 +1,4 @@
-﻿package com.smamove.rentmate.view
+package com.smamove.rentmate.view
 
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
@@ -45,6 +45,7 @@ import kotlinx.coroutines.launch
 fun SettingsScreen(
     userRole: UserRole,
     authViewModel: AuthViewModel? = null,
+    themeViewModel: com.smamove.rentmate.viewmodel.ThemeViewModel? = null,
     onBackClick: () -> Unit,
     onNavigate: (String) -> Unit
 ) {
@@ -53,8 +54,8 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
     val settingsDataStore = remember { SettingsDataStore.getInstance(context) }
 
-    // Persistent State from DataStore
-    val isDarkMode by settingsDataStore.isDarkMode.collectAsState(initial = false)
+    // Persistent State from DataStore / ThemeViewModel
+    val isDarkMode by (themeViewModel?.isDarkMode ?: settingsDataStore.isDarkMode).collectAsState(initial = false)
     val isBiometricEnabled by settingsDataStore.isBiometricEnabled.collectAsState(initial = false)
     val rentReminders by settingsDataStore.rentReminders.collectAsState(initial = true)
     val maintenanceUpdates by settingsDataStore.maintenanceUpdates.collectAsState(initial = true)
@@ -392,13 +393,13 @@ fun SettingsScreen(
                                     modifier = Modifier
                                         .size(38.dp)
                                         .clip(RoundedCornerShape(10.dp))
-                                        .background(if (isDarkMode) Color(0xFF374151) else Color(0xFFEFFDF5)),
+                                        .background(if (isDarkMode) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.secondaryContainer),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = if (isDarkMode) Icons.Outlined.DarkMode else Icons.Outlined.LightMode,
                                         contentDescription = null,
-                                        tint = if (isDarkMode) Color(0xFFFBBF24) else AppColors.PrimaryGreen,
+                                        tint = if (isDarkMode) Color(0xFFFBBF24) else MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -421,15 +422,19 @@ fun SettingsScreen(
                             Switch(
                                 checked = isDarkMode,
                                 onCheckedChange = { checked ->
-                                    scope.launch {
-                                        settingsDataStore.setDarkMode(checked)
+                                    if (themeViewModel != null) {
+                                        themeViewModel.toggleDarkMode(checked)
+                                    } else {
+                                        scope.launch {
+                                            settingsDataStore.setDarkMode(checked)
+                                        }
                                     }
                                 },
                                 colors = SwitchDefaults.colors(
-                                    checkedThumbColor = Color.White,
-                                    checkedTrackColor = AppColors.PrimaryGreen,
-                                    uncheckedThumbColor = Color.White,
-                                    uncheckedTrackColor = Color(0xFFD1D5DB)
+                                    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                                    checkedTrackColor = MaterialTheme.colorScheme.primary,
+                                    uncheckedThumbColor = MaterialTheme.colorScheme.surface,
+                                    uncheckedTrackColor = MaterialTheme.colorScheme.outline
                                 )
                             )
                         }
@@ -532,10 +537,10 @@ fun SettingsScreen(
                                     }
                                 },
                                 colors = SwitchDefaults.colors(
-                                    checkedThumbColor = Color.White,
-                                    checkedTrackColor = AppColors.PrimaryGreen,
-                                    uncheckedThumbColor = Color.White,
-                                    uncheckedTrackColor = Color(0xFFD1D5DB)
+                                    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                                    checkedTrackColor = MaterialTheme.colorScheme.primary,
+                                    uncheckedThumbColor = MaterialTheme.colorScheme.surface,
+                                    uncheckedTrackColor = MaterialTheme.colorScheme.outline
                                 )
                             )
                         }
@@ -689,9 +694,12 @@ fun SettingsScreen(
             confirmButton = {
                 Button(
                     onClick = { biometricAlertMessage = null },
-                    colors = ButtonDefaults.buttonColors(containerColor = AppColors.PrimaryGreen)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    )
                 ) {
-                    Text("OK", color = Color.White)
+                    Text("OK", color = MaterialTheme.colorScheme.onPrimary)
                 }
             },
             containerColor = MaterialTheme.colorScheme.surface,
@@ -759,10 +767,10 @@ private fun SettingsToggleRow(
             checked = checked,
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.White,
-                checkedTrackColor = AppColors.PrimaryGreen,
-                uncheckedThumbColor = Color.White,
-                uncheckedTrackColor = Color(0xFFD1D5DB)
+                checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                checkedTrackColor = MaterialTheme.colorScheme.primary,
+                uncheckedThumbColor = MaterialTheme.colorScheme.surface,
+                uncheckedTrackColor = MaterialTheme.colorScheme.outline
             )
         )
     }

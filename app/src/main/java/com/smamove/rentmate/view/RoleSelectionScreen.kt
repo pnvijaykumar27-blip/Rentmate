@@ -1,5 +1,6 @@
 package com.smamove.rentmate.view
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -33,14 +34,14 @@ fun RoleSelectionScreen(
     var selectedRole by remember { mutableStateOf(UserRole.TENANT) }
 
     Scaffold(
-        containerColor = Color.White
+        containerColor = AppColors.BackgroundWhite
     ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 12.dp)
+                .padding(horizontal = 24.dp, vertical = 14.dp)
         ) {
             // Header
             Row(
@@ -50,9 +51,10 @@ fun RoleSelectionScreen(
                 IconButton(
                     onClick = onBackClick,
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(42.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .border(1.dp, AppColors.BorderLight, RoundedCornerShape(12.dp))
+                        .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surface)
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -63,40 +65,44 @@ fun RoleSelectionScreen(
                 }
                 Spacer(modifier = Modifier.width(16.dp))
                 Text(
-                    text = "Personalize your experience",
-                    fontSize = 14.sp,
+                    text = "Personalize Experience",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
                     color = AppColors.TextSecondary
                 )
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(28.dp))
 
             Text(
                 text = "How will you use\nRentMate?",
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold,
                 color = AppColors.TextPrimary,
-                lineHeight = 34.sp
+                lineHeight = 34.sp,
+                letterSpacing = (-0.5).sp
             )
 
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "Choose your role to make RentMate yours.",
+                text = "Choose your role to customize dashboards, tools, and actions.",
                 fontSize = 14.sp,
-                color = AppColors.TextSecondary
+                color = AppColors.TextSecondary,
+                lineHeight = 20.sp
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(28.dp))
 
             // Tenant Card
             RoleCard(
                 title = "Tenant",
+                tagline = "For renting and managing your home",
                 features = listOf(
-                    "Find/manage rental property",
-                    "Pay rent",
-                    "Raise maintenance requests",
-                    "Communicate with landlord"
+                    "Browse & explore rental properties",
+                    "Pay rent securely & view digital PDF receipts",
+                    "Submit maintenance requests with photo updates",
+                    "Direct chat communication with landlord"
                 ),
                 isSelected = selectedRole == UserRole.TENANT,
                 icon = Icons.Outlined.Person,
@@ -105,16 +111,17 @@ fun RoleSelectionScreen(
                 buttonText = "Continue as Tenant"
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(18.dp))
 
             // Landlord Card
             RoleCard(
                 title = "Landlord",
+                tagline = "For property owners and rental managers",
                 features = listOf(
-                    "Manage properties",
-                    "Manage tenants",
-                    "Track rent",
-                    "Manage maintenance"
+                    "Manage rental properties & unit availability",
+                    "Track rent payments & view collection metrics",
+                    "Review and update tenant maintenance tickets",
+                    "Predict property rental value using Random Forest AI"
                 ),
                 isSelected = selectedRole == UserRole.LANDLORD,
                 icon = Icons.Outlined.Apartment,
@@ -131,20 +138,20 @@ fun RoleSelectionScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.HelpOutline,
+                    imageVector = Icons.Outlined.Info,
                     contentDescription = null,
                     tint = AppColors.TextMuted,
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "You can change your role later in Settings.",
+                    text = "You can change or switch roles later in Settings.",
                     fontSize = 13.sp,
                     color = AppColors.TextMuted
                 )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(20.dp))
         }
     }
 }
@@ -152,6 +159,7 @@ fun RoleSelectionScreen(
 @Composable
 private fun RoleCard(
     title: String,
+    tagline: String,
     features: List<String>,
     isSelected: Boolean,
     icon: ImageVector,
@@ -159,23 +167,20 @@ private fun RoleCard(
     onContinue: () -> Unit,
     buttonText: String
 ) {
-    val borderColor = if (isSelected) AppColors.PrimaryGreen else AppColors.BorderLight
-    val bgColor = if (isSelected) Color(0xFFEFFDF5) else Color.White
+    val borderColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+    val bgColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f) else MaterialTheme.colorScheme.surface
 
-    Box(
+    Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(bgColor)
-            .border(
-                width = if (isSelected) 2.dp else 1.dp,
-                color = borderColor,
-                shape = RoundedCornerShape(20.dp)
-            )
-            .clickable { onSelect() }
-            .padding(20.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .clickable { onSelect() },
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = bgColor),
+        border = BorderStroke(if (isSelected) 2.dp else 1.dp, borderColor),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (isSelected) 2.dp else 0.dp)
     ) {
-        Column {
+        Column(modifier = Modifier.padding(20.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -184,35 +189,42 @@ private fun RoleCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
-                            .size(48.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(if (isSelected) Color.White else Color(0xFFEFFDF5)),
+                            .size(50.dp)
+                            .clip(RoundedCornerShape(15.dp))
+                            .background(if (isSelected) AppColors.SecondaryMint else AppColors.SurfaceLight),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = icon,
                             contentDescription = null,
                             tint = AppColors.PrimaryGreen,
-                            modifier = Modifier.size(24.dp)
+                            modifier = Modifier.size(26.dp)
                         )
                     }
                     Spacer(modifier = Modifier.width(14.dp))
-                    Text(
-                        text = title,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = AppColors.TextPrimary
-                    )
+                    Column {
+                        Text(
+                            text = title,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = AppColors.TextPrimary
+                        )
+                        Text(
+                            text = tagline,
+                            fontSize = 12.sp,
+                            color = AppColors.TextSecondary
+                        )
+                    }
                 }
 
-                // Selection check indicator
+                // Radio Checkbox Indicator
                 Box(
                     modifier = Modifier
                         .size(24.dp)
                         .clip(CircleShape)
-                        .background(if (isSelected) AppColors.PaidBackground else Color.Transparent)
+                        .background(if (isSelected) AppColors.PrimaryGreen else Color.Transparent)
                         .border(
-                            1.dp,
+                            1.5.dp,
                             if (isSelected) AppColors.PrimaryGreen else AppColors.BorderLight,
                             CircleShape
                         ),
@@ -222,7 +234,7 @@ private fun RoleCard(
                         Icon(
                             imageVector = Icons.Outlined.Check,
                             contentDescription = null,
-                            tint = AppColors.PrimaryGreen,
+                            tint = Color.White,
                             modifier = Modifier.size(14.dp)
                         )
                     }
@@ -237,7 +249,7 @@ private fun RoleCard(
                     modifier = Modifier.padding(vertical = 4.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Check,
+                        imageVector = Icons.Outlined.CheckCircle,
                         contentDescription = null,
                         tint = AppColors.PrimaryGreen,
                         modifier = Modifier.size(16.dp)
@@ -245,18 +257,20 @@ private fun RoleCard(
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
                         text = feature,
-                        fontSize = 14.sp,
-                        color = AppColors.TextSecondary
+                        fontSize = 13.sp,
+                        color = AppColors.TextPrimary,
+                        lineHeight = 18.sp
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(18.dp))
 
             AppButton(
                 text = buttonText,
                 onClick = onContinue,
-                backgroundColor = AppColors.PrimaryGreen
+                backgroundColor = if (isSelected) AppColors.PrimaryGreen else AppColors.TextSecondary.copy(alpha = 0.7f),
+                height = 48.dp
             )
         }
     }

@@ -28,8 +28,59 @@ data class UserLocation(
     val address: String
 )
 
+data class PredefinedLocation(
+    val locality: String,
+    val city: String,
+    val state: String = "Tamil Nadu",
+    val postalCode: String = "",
+    val displayName: String = "$locality, $city"
+)
+
 object LocationHelper {
     private const val TAG = "LocationHelper"
+
+    val CHENNAI_PREDEFINED_LOCATIONS = listOf(
+        PredefinedLocation("Poonamallee", "Chennai", "Tamil Nadu", "600056"),
+        PredefinedLocation("T. Nagar", "Chennai", "Tamil Nadu", "600017"),
+        PredefinedLocation("Anna Nagar", "Chennai", "Tamil Nadu", "600040"),
+        PredefinedLocation("West Tambaram", "Chennai", "Tamil Nadu", "600045"),
+        PredefinedLocation("Tambaram", "Chennai", "Tamil Nadu", "600045")
+    )
+
+    val OTHER_PREDEFINED_LOCATIONS = listOf(
+        PredefinedLocation("Baner", "Pune", "Maharashtra", "411045"),
+        PredefinedLocation("Wakad", "Pune", "Maharashtra", "411057"),
+        PredefinedLocation("Aundh", "Pune", "Maharashtra", "411007"),
+        PredefinedLocation("Kothrud", "Pune", "Maharashtra", "411038")
+    )
+
+    val ALL_PREDEFINED_LOCATIONS = CHENNAI_PREDEFINED_LOCATIONS + OTHER_PREDEFINED_LOCATIONS
+
+    val CHENNAI_LOCATION_NAMES = listOf(
+        "Poonamallee",
+        "T. Nagar",
+        "Anna Nagar",
+        "West Tambaram",
+        "Tambaram"
+    )
+
+    fun filterLocations(query: String): List<PredefinedLocation> {
+        val q = query.trim().lowercase(Locale.getDefault())
+        if (q.isBlank()) return ALL_PREDEFINED_LOCATIONS
+        return ALL_PREDEFINED_LOCATIONS.filter {
+            it.locality.lowercase(Locale.getDefault()).contains(q) ||
+            it.city.lowercase(Locale.getDefault()).contains(q) ||
+            it.displayName.lowercase(Locale.getDefault()).contains(q)
+        }
+    }
+
+    fun filterChennaiLocations(query: String): List<String> {
+        val q = query.trim().lowercase(Locale.getDefault())
+        if (q.isBlank()) return CHENNAI_LOCATION_NAMES
+        return CHENNAI_LOCATION_NAMES.filter {
+            it.lowercase(Locale.getDefault()).contains(q)
+        }
+    }
 
     fun hasLocationPermission(context: Context): Boolean {
         val fineGranted = ContextCompat.checkSelfPermission(

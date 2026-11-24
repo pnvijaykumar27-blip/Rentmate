@@ -53,13 +53,27 @@ CREATE TABLE IF NOT EXISTS `properties` (
     `deposit_amount` DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
     `description` TEXT DEFAULT NULL,
     `status` ENUM('Occupied', 'Vacant', 'Maintenance') NOT NULL DEFAULT 'Vacant',
+    `property_type` VARCHAR(50) DEFAULT 'Apartment',
+    `bhk` INT DEFAULT 2,
+    `bathrooms` INT DEFAULT 2,
+    `area_sqft` DECIMAL(10, 2) DEFAULT 1000.00,
+    `furnishing` VARCHAR(50) DEFAULT 'Semi-Furnished',
+    `parking` VARCHAR(50) DEFAULT 'Covered',
+    `amenities` TEXT DEFAULT NULL,
+    `is_demo` TINYINT(1) DEFAULT 0,
     `primary_image_url` VARCHAR(500) DEFAULT NULL,
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (`landlord_id`) REFERENCES `users`(`id`) ON DELETE CASCADE,
     INDEX `idx_properties_landlord` (`landlord_id`),
     INDEX `idx_properties_status` (`status`),
-    INDEX `idx_properties_city` (`city`)
+    INDEX `idx_properties_city` (`city`),
+    INDEX `idx_properties_demo_id` (`is_demo`, `id`),
+    INDEX `idx_properties_address` (`address`),
+    INDEX `idx_properties_rent` (`rent_amount`),
+    INDEX `idx_properties_bhk` (`bhk`),
+    INDEX `idx_properties_type` (`property_type`),
+    FULLTEXT `idx_properties_search` (`title`, `address`, `city`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 4. Property Images Table

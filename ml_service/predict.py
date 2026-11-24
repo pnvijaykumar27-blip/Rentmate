@@ -74,8 +74,11 @@ def predict_rental_price(input_data: Dict[str, Any]) -> Dict[str, Any]:
     if area > 4000 or bhk >= 5:
         confidence = "Medium (Luxury/High-area segment)"
 
+    raw_locality = str(input_data.get("locality") or input_data.get("area") or "").strip()
+    location_str = f"{raw_locality}, {city}" if raw_locality else city
+
     explanation = (
-        f"Key rental drivers: {bhk} BHK {prop_type} spanning {int(area)} sq ft in {city}. "
+        f"Key rental drivers: {bhk} BHK {prop_type} spanning {int(area)} sq ft in {location_str}. "
         f"{furnishing} condition and {amenities_cnt} verified amenities strongly influence this valuation."
     )
 

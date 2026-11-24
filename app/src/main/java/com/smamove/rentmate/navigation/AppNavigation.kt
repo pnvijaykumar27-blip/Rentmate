@@ -1,15 +1,20 @@
-﻿package com.smamove.rentmate.navigation
+package com.smamove.rentmate.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.smamove.rentmate.model.Property
 import com.smamove.rentmate.model.UserRole
+import com.smamove.rentmate.utils.ImageHelper
 import com.smamove.rentmate.view.*
 import com.smamove.rentmate.viewmodel.*
 import kotlinx.coroutines.launch
@@ -24,8 +29,10 @@ fun AppNavigation(
     paymentViewModel: PaymentViewModel = viewModel(),
     maintenanceViewModel: MaintenanceViewModel = viewModel(),
     chatViewModel: ChatViewModel = viewModel(),
-    rentalPredictionViewModel: RentalPredictionViewModel = viewModel()
+    rentalPredictionViewModel: RentalPredictionViewModel = viewModel(),
+    themeViewModel: ThemeViewModel = viewModel()
 ) {
+    val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val currentUser by authViewModel.currentUser.collectAsState()
     val authLoading by authViewModel.isLoading.collectAsState()
@@ -33,6 +40,9 @@ fun AppNavigation(
     val authSuccess by authViewModel.successMessage.collectAsState()
 
     val properties by propertyViewModel.properties.collectAsState()
+    val isPropertiesLoading by propertyViewModel.isLoading.collectAsState()
+    val isPropertiesPaginating by propertyViewModel.isPaginating.collectAsState()
+    val hasMoreProperties by propertyViewModel.hasMore.collectAsState()
     val tenants by tenantViewModel.tenants.collectAsState()
     val payments by paymentViewModel.payments.collectAsState()
     val landlordStats by dashboardViewModel.landlordStats.collectAsState()
@@ -42,17 +52,25 @@ fun AppNavigation(
     val messages by chatViewModel.messages.collectAsState()
     val currentReceipt by paymentViewModel.currentReceipt.collectAsState()
 
-    // Determine start destination: If user has an active restored session, go directly to Dashboard
-    val startDestination = if (currentUser.id.isNotBlank()) {
-        Screen.Dashboard.route
-    } else {
-        Screen.Welcome.route
-    }
-
     NavHost(
         navController = navController,
-        startDestination = startDestination
+        startDestination = Screen.Splash.route
     ) {
+        composable(Screen.Splash.route) {
+            SplashScreen(
+                onSplashFinished = {
+                    val nextRoute = if (currentUser.id.isNotBlank()) {
+                        Screen.Dashboard.route
+                    } else {
+                        Screen.Welcome.route
+                    }
+                    navController.navigate(nextRoute) {
+                        popUpTo(Screen.Splash.route) { inclusive = true }
+                    }
+                }
+            )
+        }
+
         composable(Screen.Welcome.route) {
             WelcomeScreen(
                 onGetStartedClick = { navController.navigate(Screen.RoleSelection.route) },
@@ -168,8 +186,82 @@ fun AppNavigation(
         composable(Screen.Properties.route) {
             PropertyListScreen(
                 properties = properties,
+                userRole = currentUser.role,
+                isLoading = isPropertiesLoading,
+                isPaginating = isPropertiesPaginating,
+                hasMore = hasMoreProperties,
+                onRefresh = { force -> propertyViewModel.refresh(force = force) },
+                onLoadMore = { propertyViewModel.loadNextPage() },
+                onFilterChange = { loc, cat, bhkStr, rentRange, sortStr, search ->
+                    val parsedBhk = when (bhkStr) {
+                        "1 BHK" -> 1
+                        "2 BHK" -> 2
+                        "3 BHK" -> 3
+                        else -> null
+                    }
+                    val (minRent, maxRent) = when (rentRange) {
+                        "Under ₹15k" -> Pair(null, 15000.0)
+                        "₹15k - ₹30k" -> Pair(15000.0, 30000.0)
+                        "Above ₹30k" -> Pair(30000.0, null)
+                        else -> Pair(null, null)
+                    }
+                    val sortParam = when (sortStr) {
+                        "Rent: Low to High" -> "rent_asc"
+                        "Rent: High to Low" -> "rent_desc"
+                        else -> null
+                    }
+                    propertyViewModel.refresh(
+                        location = if (loc == "All") null else loc,
+                        propertyType = if (cat == "All") null else cat,
+                        bhk = parsedBhk,
+                        minRent = minRent,
+                        maxRent = maxRent,
+                        sort = sortParam,
+                        search = search.ifBlank { null },
+                        force = true
+                    )
+                },
+                onToggleFavorite = { id -> propertyViewModel.toggleFavorite(id) },
+                onDeleteProperty = { id ->
+                    coroutineScope.launch {
+                        propertyViewModel.deleteProperty(id)
+                    }
+                },
+                onPropertyClick = { prop ->
+                    navController.navigate(Screen.PropertyDetail.createRoute(prop.id))
+                },
+                onAddPropertySubmit = { name, address, city, rent, photoUri ->
+                    coroutineScope.launch {
+                        val photoPart = if (photoUri != null) {
+                            ImageHelper.compressAndCreateMultipart(context, photoUri, "photo", "property")
+                        } else null
+                        propertyViewModel.addProperty(name, address, city, rent, photoPart)
+                        propertyViewModel.refresh(force = true)
+                    }
+                },
                 onBackClick = { navController.popBackStack() },
                 onNavigate = { route -> navController.navigate(route) }
+            )
+        }
+
+        composable(
+            route = Screen.PropertyDetail.route,
+            arguments = listOf(navArgument("propertyId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val propertyId = backStackEntry.arguments?.getString("propertyId") ?: ""
+            val property = properties.find { it.id == propertyId } ?: properties.firstOrNull() ?: Property()
+            PropertyDetailScreen(
+                property = property,
+                userRole = currentUser.role,
+                onBackClick = { navController.popBackStack() },
+                onToggleFavorite = { id -> propertyViewModel.toggleFavorite(id) },
+                onNavigateToChat = {
+                    chatViewModel.refreshMessages("1")
+                    navController.navigate(Screen.Chat.route)
+                },
+                onNavigateToMaintenance = {
+                    navController.navigate(Screen.Maintenance.route)
+                }
             )
         }
 
@@ -196,13 +288,16 @@ fun AppNavigation(
                 user = currentUser,
                 amountDue = pendingPayment?.amount ?: currentUser.monthlyRent,
                 dueDate = pendingPayment?.dateOrDue ?: "Due 15th of the month",
-                onPaySuccess = { method ->
+                onPaySuccess = { method, onFinished ->
                     val paymentIdToPay = pendingPayment?.id ?: "1"
                     coroutineScope.launch {
                         val result = paymentViewModel.processPayment(paymentIdToPay, method)
                         if (result.isSuccess) {
+                            onFinished(true, null)
                             dashboardViewModel.refreshData()
                             navController.navigate(Screen.PaymentSuccessful.route)
+                        } else {
+                            onFinished(false, result.exceptionOrNull()?.message ?: "Payment processing failed.")
                         }
                     }
                 },
@@ -258,9 +353,12 @@ fun AppNavigation(
             NewMaintenanceRequestScreen(
                 propertyName = currentUser.propertyName,
                 unitDetails = currentUser.unitDetails,
-                onSubmitClick = { title, cat, desc, priority ->
+                onSubmitClick = { title, cat, desc, priority, photoUri ->
                     coroutineScope.launch {
-                        val result = maintenanceViewModel.submitNewRequest(title, cat, desc, priority)
+                        val photoPart = if (photoUri != null) {
+                            ImageHelper.compressAndCreateMultipart(context, photoUri, "photo", "maint")
+                        } else null
+                        val result = maintenanceViewModel.submitNewRequest(title, cat, desc, priority, photoPart)
                         if (result.isSuccess) {
                             dashboardViewModel.refreshData()
                             navController.navigate(Screen.RequestSubmitted.route)
@@ -342,6 +440,7 @@ fun AppNavigation(
             SettingsScreen(
                 userRole = currentUser.role,
                 authViewModel = authViewModel,
+                themeViewModel = themeViewModel,
                 onBackClick = { navController.popBackStack() },
                 onNavigate = { route -> navController.navigate(route) }
             )

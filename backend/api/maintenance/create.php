@@ -55,29 +55,37 @@ $landlordId = (int)$lease['landlord_id'];
 
 // Handle Photo Upload if present in $_FILES
 $uploadedImagePath = null;
-if (isset($_FILES['photo']) && $_FILES['photo']['error'] === UPLOAD_ERR_OK) {
-    $fileTmpPath = $_FILES['photo']['tmp_name'];
-    $fileSize = $_FILES['photo']['size'];
-    $fileType = mime_content_type($fileTmpPath);
+$file = $_FILES['photo'] ?? $_FILES['image'] ?? null;
+if ($file && is_array($file) && !empty($file['tmp_name']) && $file['error'] === UPLOAD_ERR_OK) {
+    $fileTmpPath = $file['tmp_name'];
+    $fileSize = $file['size'];
 
-    $allowedMimes = ['image/jpeg', 'image/png', 'image/webp'];
-    if (!in_array($fileType, $allowedMimes, true)) {
+    $finfo = new finfo(FILEINFO_MIME_TYPE);
+    $fileType = $finfo->file($fileTmpPath) ?: (function_exists('mime_content_type') ? mime_content_type($fileTmpPath) : 'image/jpeg');
+
+    $allowedMimes = [
+        'image/jpeg' => 'jpg',
+        'image/jpg'  => 'jpg',
+        'image/png'  => 'png',
+        'image/webp' => 'webp'
+    ];
+    if (!isset($allowedMimes[$fileType])) {
         send_error('Invalid image format. Only JPEG, PNG, and WebP are allowed.', 400);
     }
 
-    if ($fileSize > 5 * 1024 * 1024) { // 5MB max
-        send_error('Image size exceeds 5MB limit.', 400);
+    if ($fileSize > 10 * 1024 * 1024) { // 10MB max
+        send_error('Image size exceeds 10MB limit.', 400);
     }
 
-    $extension = ($fileType === 'image/png') ? 'png' : (($fileType === 'image/webp') ? 'webp' : 'jpg');
+    $extension = $allowedMimes[$fileType];
     $safeFilename = 'maint_' . bin2hex(random_bytes(16)) . '.' . $extension;
-    $uploadDir = __DIR__ . '/../../uploads/maintenance/';
-
-    if (!is_dir($uploadDir)) {
-        mkdir($uploadDir, 0755, true);
+    $uploadDir = realpath(__DIR__ . '/../../uploads/maintenance');
+    if (!$uploadDir) {
+        @mkdir(__DIR__ . '/../../uploads/maintenance', 0777, true);
+        $uploadDir = realpath(__DIR__ . '/../../uploads/maintenance');
     }
 
-    $destPath = $uploadDir . $safeFilename;
+    $destPath = ($uploadDir ?: (__DIR__ . '/../../uploads/maintenance')) . DIRECTORY_SEPARATOR . $safeFilename;
     if (move_uploaded_file($fileTmpPath, $destPath)) {
         $uploadedImagePath = 'uploads/maintenance/' . $safeFilename;
     }

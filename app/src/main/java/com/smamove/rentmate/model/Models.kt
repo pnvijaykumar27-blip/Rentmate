@@ -1,5 +1,8 @@
 package com.smamove.rentmate.model
 
+import com.smamove.rentmate.data.remote.ApiClient
+import com.smamove.rentmate.utils.ImageHelper
+
 enum class UserRole {
     TENANT,
     LANDLORD
@@ -16,6 +19,7 @@ data class User(
     val monthlyRent: String = "",
     val leaseEnds: String = "",
     val landlordName: String = "",
+    val landlordPhone: String = "+91 98230 11223",
     val profileImage: String = "",
     val latitude: Double? = null,
     val longitude: Double? = null,
@@ -23,13 +27,8 @@ data class User(
     val area: String = "",
     val address: String = ""
 ) {
-    fun getFullProfileImageUrl(baseUrl: String = "http://10.0.2.2:8000/api/"): String {
-        if (profileImage.isBlank()) return ""
-        if (profileImage.startsWith("http://") || profileImage.startsWith("https://") || profileImage.startsWith("content://") || profileImage.startsWith("file://")) {
-            return profileImage
-        }
-        val host = baseUrl.substringBefore("/api/").removeSuffix("/")
-        return "$host/${profileImage.trimStart('/')}"
+    fun getFullProfileImageUrl(baseUrl: String = ApiClient.getBaseUrl()): String {
+        return ImageHelper.buildFullImageUrl(profileImage, baseUrl)
     }
 
     val formattedLocation: String
@@ -42,12 +41,36 @@ data class User(
 }
 
 data class Property(
-    val id: String,
-    val name: String,
-    val address: String,
-    val status: String, // "Occupied", "Vacant"
-    val rentAmount: String
-)
+    val id: String = "",
+    val name: String = "",
+    val address: String = "",
+    val status: String = "Vacant", // "Occupied", "Vacant", "Maintenance"
+    val rentAmount: String = "₹0",
+    val city: String = "Pune",
+    val unitNumber: String = "",
+    val depositAmount: Double = 45000.0,
+    val description: String = "Modern, spacious home featuring modular kitchen, well-ventilated rooms, power backup, and round-the-clock security.",
+    val landlordName: String = "Rajesh Mehta",
+    val landlordPhone: String = "+91 98230 11223",
+    val bedrooms: Int = 2,
+    val bathrooms: Int = 2,
+    val areaSqFt: Double = 1150.0,
+    val propertyType: String = "Apartment",
+    val furnishing: String = "Semi-Furnished",
+    val parking: String = "Covered",
+    val rating: Double = 4.8,
+    val isFavorite: Boolean = false,
+    val imageUrl: String = "",
+    val isDemo: Boolean = false,
+    val amenities: String = ""
+) {
+    fun getFullImageUrl(baseUrl: String = ApiClient.getBaseUrl()): String {
+        return ImageHelper.buildFullImageUrl(imageUrl, baseUrl)
+    }
+
+    val rawRentValue: Double
+        get() = rentAmount.filter { it.isDigit() }.toDoubleOrNull() ?: 0.0
+}
 
 data class Tenant(
     val id: String,
@@ -77,8 +100,13 @@ data class MaintenanceRequest(
     val priority: String, // "Low", "Medium", "High"
     val status: String, // "Submitted", "Acknowledged", "Repair Scheduled", "Visit & Resolution", "Completed"
     val description: String,
-    val note: String = ""
-)
+    val note: String = "",
+    val imagePath: String = ""
+) {
+    fun getFullImageUrl(baseUrl: String = ApiClient.getBaseUrl()): String {
+        return ImageHelper.buildFullImageUrl(imagePath, baseUrl)
+    }
+}
 
 data class ChatMessage(
     val id: String,

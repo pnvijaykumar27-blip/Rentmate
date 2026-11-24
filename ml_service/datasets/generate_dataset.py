@@ -59,7 +59,7 @@ CITIES_DATA = {
         "localities": {
             "Adyar": 1.40, "Besant Nagar": 1.50, "Anna Nagar": 1.35, "T Nagar": 1.30,
             "Velachery": 1.00, "OMR": 0.95, "Thoraipakkam": 0.90, "Porur": 0.85,
-            "Nungambakkam": 1.45, "Guindy": 1.10
+            "Nungambakkam": 1.45, "Guindy": 1.10, "Poonamallee": 0.85, "West Tambaram": 0.90, "Tambaram": 0.95
         }
     },
     "kolkata": {
@@ -173,7 +173,7 @@ def generate_records(num_records: int = 4000) -> pd.DataFrame:
             "property_age": property_age,
             "monthly_rent": monthly_rent
         })
-        
+       
     return pd.DataFrame(rows)
 
 if __name__ == "__main__":

@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -19,6 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.smamove.rentmate.components.AppBottomNavigation
@@ -66,7 +68,7 @@ fun LandlordDashboardScreen(
     }
 
     Scaffold(
-        containerColor = Color.White,
+        containerColor = AppColors.Background,
         bottomBar = {
             AppBottomNavigation(
                 currentRoute = "dashboard",
@@ -148,8 +150,8 @@ fun LandlordDashboardScreen(
 
                 // Quick Actions
                 Text(
-                    text = "Quick actions",
-                    fontSize = 20.sp,
+                    text = "Quick Actions",
+                    fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = AppColors.TextPrimary
                 )
@@ -192,15 +194,15 @@ fun LandlordDashboardScreen(
                 ) {
                     Text(
                         text = "Properties",
-                        fontSize = 20.sp,
+                        fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = AppColors.TextPrimary
                     )
                     Text(
                         text = "View all $totalProps",
-                        fontSize = 14.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = AppColors.PrimaryGreen,
+                        color = AppColors.PrimaryDark,
                         modifier = Modifier.clickable { onNavigate("properties") }
                     )
                 }
@@ -211,8 +213,8 @@ fun LandlordDashboardScreen(
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
-                        color = Color(0xFFF9FAFB),
-                        border = BorderStroke(1.dp, AppColors.BorderLight)
+                        color = AppColors.SurfaceLight,
+                        border = BorderStroke(1.dp, AppColors.CardBorder)
                     ) {
                         Column(
                             modifier = Modifier.padding(24.dp),
@@ -227,13 +229,14 @@ fun LandlordDashboardScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         properties.take(2).forEach { prop ->
-                            Card(
+                            Surface(
                                 modifier = Modifier
                                     .weight(1f)
                                     .clickable { onNavigate("properties") },
                                 shape = RoundedCornerShape(16.dp),
-                                colors = CardDefaults.cardColors(containerColor = Color.White),
-                                border = BorderStroke(1.dp, AppColors.BorderLight)
+                                color = MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                shadowElevation = 0.5.dp
                             ) {
                                 Column(modifier = Modifier.padding(14.dp)) {
                                     Row(
@@ -245,13 +248,13 @@ fun LandlordDashboardScreen(
                                             modifier = Modifier
                                                 .size(36.dp)
                                                 .clip(RoundedCornerShape(10.dp))
-                                                .background(Color(0xFFEFFDF5)),
+                                                .background(AppColors.Secondary),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Outlined.Home,
                                                 contentDescription = null,
-                                                tint = AppColors.PrimaryGreen,
+                                                tint = AppColors.Primary,
                                                 modifier = Modifier.size(20.dp)
                                             )
                                         }
@@ -259,7 +262,7 @@ fun LandlordDashboardScreen(
                                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                                             contentDescription = null,
                                             tint = AppColors.TextMuted,
-                                            modifier = Modifier.size(20.dp)
+                                            modifier = Modifier.size(18.dp)
                                         )
                                     }
 
@@ -267,18 +270,33 @@ fun LandlordDashboardScreen(
 
                                     Text(
                                         text = prop.name,
-                                        fontSize = 16.sp,
+                                        fontSize = 15.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = AppColors.TextPrimary
                                     )
 
-                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Spacer(modifier = Modifier.height(4.dp))
 
-                                    Text(
-                                        text = prop.address,
-                                        fontSize = 12.sp,
-                                        color = AppColors.TextSecondary
-                                    )
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.LocationOn,
+                                            contentDescription = null,
+                                            tint = AppColors.Primary,
+                                            modifier = Modifier.size(13.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(
+                                            text = if (prop.city.isNotBlank() && !prop.address.contains(prop.city, ignoreCase = true)) {
+                                                "${prop.address}, ${prop.city}"
+                                            } else {
+                                                prop.address
+                                            },
+                                            fontSize = 12.sp,
+                                            color = AppColors.TextSecondary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
 
                                     Spacer(modifier = Modifier.height(12.dp))
 
@@ -292,7 +310,7 @@ fun LandlordDashboardScreen(
                                             text = prop.rentAmount,
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = AppColors.TextPrimary
+                                            color = AppColors.PrimaryDark
                                         )
                                     }
                                 }
@@ -319,26 +337,27 @@ fun LandlordDashboardScreen(
                 ) {
                     Text(
                         text = "Rent Collection",
-                        fontSize = 20.sp,
+                        fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = AppColors.TextPrimary
                     )
                     Text(
                         text = "Live Summary",
-                        fontSize = 14.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = AppColors.PrimaryGreen,
+                        color = AppColors.PrimaryDark,
                         modifier = Modifier.clickable { onNavigate("payments") }
                     )
                 }
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                Card(
+                Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    border = BorderStroke(1.dp, AppColors.BorderLight)
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    shadowElevation = 0.5.dp
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(
@@ -346,8 +365,8 @@ fun LandlordDashboardScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Column {
-                                Text("Paid", fontSize = 12.sp, color = AppColors.TextSecondary)
-                                Text(totalCollectedText, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = AppColors.PrimaryGreen)
+                                Text("Collected", fontSize = 12.sp, color = AppColors.TextSecondary)
+                                Text(totalCollectedText, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = AppColors.PrimaryDark)
                                 Text("${paidPayments.size} tenants", fontSize = 11.sp, color = AppColors.TextMuted)
                             }
 
@@ -382,15 +401,15 @@ fun LandlordDashboardScreen(
                                 .fillMaxWidth()
                                 .height(8.dp)
                                 .clip(RoundedCornerShape(4.dp)),
-                            color = AppColors.PrimaryGreen,
-                            trackColor = Color(0xFFE5E7EB)
+                            color = AppColors.Primary,
+                            trackColor = AppColors.SurfaceLight
                         )
 
                         Spacer(modifier = Modifier.height(12.dp))
 
                         Text(
                             text = "Overdue is included in Pending Rent, not additional.",
-                            fontSize = 12.sp,
+                            fontSize = 11.sp,
                             color = AppColors.TextMuted
                         )
                     }
@@ -406,15 +425,15 @@ fun LandlordDashboardScreen(
                 ) {
                     Text(
                         text = "Maintenance",
-                        fontSize = 20.sp,
+                        fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = AppColors.TextPrimary
                     )
                     Text(
                         text = "View requests (${requests.size})",
-                        fontSize = 14.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = AppColors.PrimaryGreen,
+                        color = AppColors.PrimaryDark,
                         modifier = Modifier.clickable { onNavigate("maintenance") }
                     )
                 }
@@ -438,8 +457,8 @@ fun LandlordDashboardScreen(
                         .fillMaxWidth()
                         .clickable { onNavigate("rental_prediction") },
                     shape = RoundedCornerShape(16.dp),
-                    color = Color(0xFFEFFDF5),
-                    border = BorderStroke(1.dp, Color(0xFFBBF7D0))
+                    color = AppColors.Secondary,
+                    border = BorderStroke(1.dp, AppColors.MintBorder)
                 ) {
                     Row(
                         modifier = Modifier.padding(16.dp),
@@ -449,7 +468,7 @@ fun LandlordDashboardScreen(
                             modifier = Modifier
                                 .size(44.dp)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(AppColors.PrimaryGreen),
+                                .background(AppColors.Primary),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -476,7 +495,7 @@ fun LandlordDashboardScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                             contentDescription = null,
-                            tint = AppColors.PrimaryGreen
+                            tint = AppColors.PrimaryDark
                         )
                     }
                 }
@@ -498,8 +517,8 @@ private fun StatBox(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
-        color = if (isHighlight) Color(0xFFEFFDF5) else Color.White,
-        border = BorderStroke(1.dp, if (isHighlight) AppColors.LightGreenBorder else AppColors.BorderLight)
+        color = if (isHighlight) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f) else MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, if (isHighlight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
     ) {
         Row(
             modifier = Modifier.padding(14.dp),
@@ -523,7 +542,7 @@ private fun StatBox(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (isHighlight) AppColors.PrimaryGreen else AppColors.TextMuted,
+                tint = if (isHighlight) AppColors.Primary else AppColors.TextMuted,
                 modifier = Modifier.size(24.dp)
             )
         }
@@ -542,16 +561,16 @@ private fun LandlordQuickAction(
     ) {
         Box(
             modifier = Modifier
-                .size(56.dp)
+                .size(54.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .background(Color(0xFFEFFDF5)),
+                .background(AppColors.Secondary),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = AppColors.PrimaryGreen,
-                modifier = Modifier.size(26.dp)
+                tint = AppColors.Primary,
+                modifier = Modifier.size(24.dp)
             )
         }
         Spacer(modifier = Modifier.height(8.dp))
@@ -574,8 +593,8 @@ private fun MaintStatCard(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(14.dp),
-        color = Color(0xFFF9FAFB),
-        border = BorderStroke(1.dp, AppColors.BorderLight)
+        color = AppColors.SurfaceLight,
+        border = BorderStroke(1.dp, AppColors.CardBorder)
     ) {
         Column(
             modifier = Modifier.padding(12.dp),
@@ -584,7 +603,7 @@ private fun MaintStatCard(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = AppColors.PrimaryGreen,
+                tint = AppColors.Primary,
                 modifier = Modifier.size(22.dp)
             )
             Spacer(modifier = Modifier.height(6.dp))

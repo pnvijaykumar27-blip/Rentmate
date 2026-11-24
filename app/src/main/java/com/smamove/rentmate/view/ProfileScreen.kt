@@ -12,6 +12,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -63,6 +65,14 @@ fun ProfileScreen(
     val isAuthLoading by authViewModel.isLoading.collectAsState()
     val authErrorMessage by authViewModel.errorMessage.collectAsState()
     val authSuccessMessage by authViewModel.successMessage.collectAsState()
+    val localPhotoState by authViewModel.profileImageState.collectAsState()
+    val profileUrl = user.getFullProfileImageUrl(ApiClient.getBaseUrl())
+    val activePhotoModel: String? = when {
+        localPhotoState.isNotBlank() -> localPhotoState
+        profileUrl.isNotBlank() -> profileUrl
+        user.profileImage.isNotBlank() -> user.profileImage
+        else -> null
+    }
 
     var isLocating by remember { mutableStateOf(false) }
     var locationStatusMessage by remember { mutableStateOf<String?>(null) }
@@ -72,22 +82,80 @@ fun ProfileScreen(
     var showEditProfileDialog by remember { mutableStateOf(false) }
     var showEditLocationDialog by remember { mutableStateOf(false) }
 
-    // Android Photo Picker
-    val photoPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
+    var tempCameraUri by remember { mutableStateOf<Uri?>(null) }
+    var isUploadingPhoto by remember { mutableStateOf(false) }
+
+    // Android Image Selection Launcher (GetContent image/*)
+    val galleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
         if (uri != null) {
             coroutineScope.launch {
-                val part = ImageHelper.uriToMultipart(context, uri, "photo")
-                if (part != null) {
-                    val uploadResult = authViewModel.uploadProfilePhoto(part)
-                    if (uploadResult.isFailure) {
-                        Toast.makeText(context, "Photo upload failed: ${uploadResult.exceptionOrNull()?.message}", Toast.LENGTH_SHORT).show()
-                    }
+                isUploadingPhoto = true
+                val result = authViewModel.updateProfilePhotoFromUri(context, uri)
+                isUploadingPhoto = false
+                if (result.isSuccess) {
+                    Toast.makeText(context, "Profile photo updated successfully!", Toast.LENGTH_SHORT).show()
                 } else {
-                    Toast.makeText(context, "Failed to read selected image.", Toast.LENGTH_SHORT).show()
+                    val errorMsg = result.exceptionOrNull()?.localizedMessage ?: "Failed to save photo"
+                    Toast.makeText(context, "Failed to update photo: $errorMsg", Toast.LENGTH_SHORT).show()
                 }
             }
+        }
+    }
+
+    // Android Camera Capture Launcher
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture()
+    ) { success: Boolean ->
+        if (success && tempCameraUri != null) {
+            val uri = tempCameraUri!!
+            coroutineScope.launch {
+                isUploadingPhoto = true
+                val result = authViewModel.updateProfilePhotoFromUri(context, uri)
+                isUploadingPhoto = false
+                if (result.isSuccess) {
+                    Toast.makeText(context, "Profile photo captured successfully!", Toast.LENGTH_SHORT).show()
+                } else {
+                    val errorMsg = result.exceptionOrNull()?.localizedMessage ?: "Failed to save photo"
+                    Toast.makeText(context, "Failed to update photo: $errorMsg", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    // Camera Permission Launcher
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted: Boolean ->
+        if (isGranted) {
+            try {
+                val uri = ImageHelper.getTempCameraUri(context)
+                tempCameraUri = uri
+                cameraLauncher.launch(uri)
+            } catch (e: Exception) {
+                Toast.makeText(context, "Failed to start camera: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+            }
+        } else {
+            Toast.makeText(context, "Camera permission is required to capture a photo.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    val launchCamera: () -> Unit = {
+        val permissionCheck = androidx.core.content.ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.CAMERA
+        )
+        if (permissionCheck == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            try {
+                val uri = ImageHelper.getTempCameraUri(context)
+                tempCameraUri = uri
+                cameraLauncher.launch(uri)
+            } catch (e: Exception) {
+                Toast.makeText(context, "Failed to start camera: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+            }
+        } else {
+            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
         }
     }
 
@@ -161,7 +229,7 @@ fun ProfileScreen(
     }
 
     Scaffold(
-        containerColor = Color.White,
+        containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             AppBottomNavigation(
                 currentRoute = "profile",
@@ -207,14 +275,19 @@ fun ProfileScreen(
                     Box(
                         modifier = Modifier
                             .size(80.dp)
-                            .clickable { showPhotoOptionsDialog = true },
+                            .clickable { if (!isUploadingPhoto) showPhotoOptionsDialog = true },
                         contentAlignment = Alignment.Center
                     ) {
-                        val profileUrl = user.getFullProfileImageUrl(ApiClient.getBaseUrl())
-                        if (profileUrl.isNotBlank()) {
+                        val photoData: Any? = when {
+                            activePhotoModel == null -> null
+                            activePhotoModel.startsWith("/") -> java.io.File(activePhotoModel)
+                            else -> activePhotoModel
+                        }
+
+                        if (photoData != null) {
                             SubcomposeAsyncImage(
                                 model = ImageRequest.Builder(context)
-                                    .data(profileUrl)
+                                    .data(photoData)
                                     .crossfade(true)
                                     .build(),
                                 contentDescription = "Profile Photo",
@@ -222,7 +295,7 @@ fun ProfileScreen(
                                 modifier = Modifier
                                     .size(76.dp)
                                     .clip(CircleShape)
-                                    .border(2.dp, AppColors.PrimaryGreen, CircleShape),
+                                    .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape),
                                 loading = {
                                     Box(
                                         modifier = Modifier.fillMaxSize(),
@@ -230,7 +303,7 @@ fun ProfileScreen(
                                     ) {
                                         CircularProgressIndicator(
                                             modifier = Modifier.size(24.dp),
-                                            color = AppColors.PrimaryGreen,
+                                            color = MaterialTheme.colorScheme.primary,
                                             strokeWidth = 2.dp
                                         )
                                     }
@@ -239,37 +312,50 @@ fun ProfileScreen(
                                     Box(
                                         modifier = Modifier
                                             .fillMaxSize()
-                                            .background(Color(0xFFEFFDF5)),
+                                            .background(MaterialTheme.colorScheme.secondaryContainer),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Text(
-                                            text = if (user.name.contains(" ")) {
-                                                "${user.name.first()}${user.name.split(" ").last().first()}"
-                                            } else user.name.take(2).uppercase().ifBlank { "RM" },
-                                            fontSize = 24.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = AppColors.PrimaryGreen
+                                        Icon(
+                                            imageVector = Icons.Outlined.Person,
+                                            contentDescription = "Default Profile",
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(40.dp)
                                         )
                                     }
                                 }
                             )
                         } else {
-                            // Initials Avatar
+                            // Default Profile Icon when no photo is selected
                             Box(
                                 modifier = Modifier
                                     .size(76.dp)
                                     .clip(CircleShape)
-                                    .background(Color(0xFFEFFDF5))
-                                    .border(2.dp, AppColors.LightGreenBorder, CircleShape),
+                                    .background(MaterialTheme.colorScheme.secondaryContainer)
+                                    .border(2.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(
-                                    text = if (user.name.contains(" ")) {
-                                        "${user.name.first()}${user.name.split(" ").last().first()}"
-                                    } else user.name.take(2).uppercase().ifBlank { "RM" },
-                                    fontSize = 26.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = AppColors.PrimaryGreen
+                                Icon(
+                                    imageVector = Icons.Outlined.Person,
+                                    contentDescription = "Default Profile",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(40.dp)
+                                )
+                            }
+                        }
+
+                        // Progress Spinner Overlay during photo upload
+                        if (isUploadingPhoto) {
+                            Box(
+                                modifier = Modifier
+                                    .size(76.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.Black.copy(alpha = 0.45f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(24.dp),
+                                    color = Color.White,
+                                    strokeWidth = 2.dp
                                 )
                             }
                         }
@@ -280,14 +366,15 @@ fun ProfileScreen(
                                 .align(Alignment.BottomEnd)
                                 .size(28.dp)
                                 .clip(CircleShape)
-                                .background(AppColors.PrimaryGreen)
-                                .border(2.dp, Color.White, CircleShape),
+                                .background(MaterialTheme.colorScheme.primary)
+                                .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape)
+                                .clickable { if (!isUploadingPhoto) showPhotoOptionsDialog = true },
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.PhotoCamera,
                                 contentDescription = "Edit Photo",
-                                tint = Color.White,
+                                tint = MaterialTheme.colorScheme.onPrimary,
                                 modifier = Modifier.size(15.dp)
                             )
                         }
@@ -309,7 +396,7 @@ fun ProfileScreen(
                             Text(
                                 text = "Edit Photo",
                                 fontSize = 12.sp,
-                                color = AppColors.PrimaryGreen,
+                                color = AppColors.Primary,
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.clickable { showPhotoOptionsDialog = true }
                             )
@@ -336,11 +423,12 @@ fun ProfileScreen(
                 Spacer(modifier = Modifier.height(20.dp))
 
                 // Location Details Card
-                Card(
+                Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    border = BorderStroke(1.dp, AppColors.BorderLight)
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    shadowElevation = 0.5.dp
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(
@@ -353,13 +441,13 @@ fun ProfileScreen(
                                     modifier = Modifier
                                         .size(34.dp)
                                         .clip(CircleShape)
-                                        .background(Color(0xFFEFFDF5)),
+                                        .background(AppColors.Secondary),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = Icons.Outlined.LocationOn,
                                         contentDescription = null,
-                                        tint = AppColors.PrimaryGreen,
+                                        tint = AppColors.Primary,
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
@@ -380,7 +468,7 @@ fun ProfileScreen(
                             }
 
                             TextButton(onClick = { showEditLocationDialog = true }) {
-                                Text("Edit", fontSize = 13.sp, color = AppColors.PrimaryGreen, fontWeight = FontWeight.Bold)
+                                Text("Edit", fontSize = 13.sp, color = AppColors.Primary, fontWeight = FontWeight.Bold)
                             }
                         }
 
@@ -409,19 +497,19 @@ fun ProfileScreen(
                         Button(
                             onClick = onUseCurrentLocationClick,
                             enabled = !isLocating && !isAuthLoading,
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFFEFFDF5),
-                                contentColor = AppColors.PrimaryGreen
+                                containerColor = AppColors.Secondary,
+                                contentColor = AppColors.PrimaryDark
                             ),
-                            border = BorderStroke(1.dp, Color(0xFFBBF7D0)),
+                            border = BorderStroke(1.dp, AppColors.MintBorder),
                             modifier = Modifier.fillMaxWidth().height(42.dp),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                         ) {
                             if (isLocating) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(18.dp),
-                                    color = AppColors.PrimaryGreen,
+                                    color = AppColors.Primary,
                                     strokeWidth = 2.dp
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
@@ -430,6 +518,7 @@ fun ProfileScreen(
                                 Icon(
                                     imageVector = Icons.Outlined.MyLocation,
                                     contentDescription = null,
+                                    tint = AppColors.Primary,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
@@ -442,11 +531,12 @@ fun ProfileScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // Contact Details Card
-                Card(
+                Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    border = BorderStroke(1.dp, AppColors.BorderLight)
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    shadowElevation = 0.5.dp
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(
@@ -470,15 +560,16 @@ fun ProfileScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // Rental Property Details Card
-                Card(
+                Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFFEFFDF5))
+                    color = AppColors.Secondary,
+                    border = BorderStroke(1.dp, AppColors.MintBorder)
                 ) {
                     Column(modifier = Modifier.padding(18.dp)) {
                         Text(
                             text = user.propertyName.ifBlank { if (user.role == UserRole.LANDLORD) "Portfolio Management" else "No Property Assigned" },
-                            fontSize = 18.sp,
+                            fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
                             color = AppColors.TextPrimary
                         )
@@ -496,7 +587,7 @@ fun ProfileScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text("Monthly rent", fontSize = 13.sp, color = AppColors.TextSecondary)
-                            Text(user.monthlyRent.ifBlank { "₹0" }, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AppColors.TextPrimary)
+                            Text(user.monthlyRent.ifBlank { "₹0" }, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AppColors.PrimaryDark)
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         Row(
@@ -521,13 +612,13 @@ fun ProfileScreen(
 
                 // Menu items
                 ProfileMenuItem(label = "Edit Profile", onClick = { showEditProfileDialog = true })
-                HorizontalDivider(color = AppColors.BorderLight)
+                HorizontalDivider(color = AppColors.CardBorder)
 
                 ProfileMenuItem(label = "AI Rental Price Prediction", onClick = { onNavigate("rental_prediction") })
-                HorizontalDivider(color = AppColors.BorderLight)
+                HorizontalDivider(color = AppColors.CardBorder)
 
                 ProfileMenuItem(label = "Settings", onClick = onSettingsClick)
-                HorizontalDivider(color = AppColors.BorderLight)
+                HorizontalDivider(color = AppColors.CardBorder)
 
                 ProfileMenuItem(label = "Help & Support", onClick = {
                     Toast.makeText(context, "RentMate AI Support: support@rentmate.ai", Toast.LENGTH_SHORT).show()
@@ -553,41 +644,79 @@ fun ProfileScreen(
                 Text(text = "Profile Photo", fontWeight = FontWeight.Bold, fontSize = 18.sp)
             },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Select a new profile photo from your gallery or remove the existing one.")
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showPhotoOptionsDialog = false
-                        photoPickerLauncher.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                        )
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = AppColors.PrimaryGreen)
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Icon(imageVector = Icons.Outlined.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Choose from Gallery")
-                }
-            },
-            dismissButton = {
-                if (user.profileImage.isNotBlank()) {
-                    OutlinedButton(
+                    Text(
+                        text = "Take a new photo with camera, select from gallery, or remove current picture.",
+                        fontSize = 13.sp,
+                        color = AppColors.TextSecondary
+                    )
+
+                    Button(
                         onClick = {
                             showPhotoOptionsDialog = false
-                            coroutineScope.launch {
-                                authViewModel.removeProfilePhoto()
-                            }
+                            launchCamera()
                         },
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFDC2626)),
-                        border = BorderStroke(1.dp, Color(0xFFFCA5A5))
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Icon(imageVector = Icons.Outlined.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Remove Photo")
+                        Icon(imageVector = Icons.Outlined.PhotoCamera, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Take Photo with Camera")
                     }
+
+                    Button(
+                        onClick = {
+                            showPhotoOptionsDialog = false
+                            galleryLauncher.launch("image/*")
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        ),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(imageVector = Icons.Outlined.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Choose from Gallery")
+                    }
+
+                    if (activePhotoModel != null) {
+                        OutlinedButton(
+                            onClick = {
+                                showPhotoOptionsDialog = false
+                                coroutineScope.launch {
+                                    isUploadingPhoto = true
+                                    val result = authViewModel.removeProfilePhoto(context)
+                                    isUploadingPhoto = false
+                                    if (result.isSuccess) {
+                                        Toast.makeText(context, "Profile photo removed.", Toast.LENGTH_SHORT).show()
+                                    } else {
+                                        Toast.makeText(context, "Failed to remove photo.", Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            },
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFDC2626)),
+                            border = BorderStroke(1.dp, Color(0xFFFCA5A5)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(imageVector = Icons.Outlined.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Remove Photo")
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showPhotoOptionsDialog = false }) {
+                    Text("Cancel", color = AppColors.TextSecondary)
                 }
             }
         )
@@ -635,9 +764,9 @@ fun ProfileScreen(
 @Composable
 private fun StatusBanner(message: String, isError: Boolean) {
     Surface(
-        color = if (isError) Color(0xFFFEF2F2) else Color(0xFFF0FDF4),
+        color = if (isError) AppColors.ErrorBg else AppColors.Secondary,
         shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, if (isError) Color(0xFFFECACA) else Color(0xFFBBF7D0)),
+        border = BorderStroke(1.dp, if (isError) AppColors.ErrorBorder else AppColors.MintBorder),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -647,14 +776,14 @@ private fun StatusBanner(message: String, isError: Boolean) {
             Icon(
                 imageVector = if (isError) Icons.Outlined.ErrorOutline else Icons.Outlined.CheckCircle,
                 contentDescription = null,
-                tint = if (isError) Color(0xFFDC2626) else AppColors.PrimaryGreen,
+                tint = if (isError) AppColors.Error else AppColors.Primary,
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = message,
                 fontSize = 12.sp,
-                color = if (isError) Color(0xFF991B1B) else Color(0xFF166534),
+                color = if (isError) AppColors.Error else AppColors.PrimaryDark,
                 lineHeight = 16.sp,
                 modifier = Modifier.weight(1f)
             )
@@ -735,7 +864,10 @@ private fun EditProfileDialog(
         confirmButton = {
             Button(
                 onClick = { onSave(name, phone, city, area, address) },
-                colors = ButtonDefaults.buttonColors(containerColor = AppColors.PrimaryGreen)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
             ) {
                 Text("Save Changes")
             }
@@ -774,15 +906,51 @@ private fun EditLocationDialog(
                 Button(
                     onClick = onUseGps,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFFEFFDF5),
-                        contentColor = AppColors.PrimaryGreen
+                        containerColor = AppColors.Secondary,
+                        contentColor = AppColors.PrimaryDark
                     ),
-                    border = BorderStroke(1.dp, Color(0xFFBBF7D0)),
+                    border = BorderStroke(1.dp, AppColors.MintBorder),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(imageVector = Icons.Outlined.MyLocation, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(imageVector = Icons.Outlined.MyLocation, contentDescription = null, tint = AppColors.Primary, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("Auto-detect GPS Location", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Text(
+                    text = "Quick Predefined Chennai Hubs:",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    items(LocationHelper.CHENNAI_PREDEFINED_LOCATIONS) { loc ->
+                        val isSelected = area.equals(loc.locality, ignoreCase = true)
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                            border = BorderStroke(1.dp, if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline),
+                            modifier = Modifier.clickable {
+                                city = "Chennai"
+                                area = loc.locality
+                                address = "${loc.locality}, Chennai"
+                            }
+                        ) {
+                            Text(
+                                text = loc.locality,
+                                fontSize = 12.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            )
+                        }
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(4.dp))
@@ -821,7 +989,10 @@ private fun EditLocationDialog(
         confirmButton = {
             Button(
                 onClick = { onSave(city, area, address) },
-                colors = ButtonDefaults.buttonColors(containerColor = AppColors.PrimaryGreen)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
             ) {
                 Text("Save Location")
             }

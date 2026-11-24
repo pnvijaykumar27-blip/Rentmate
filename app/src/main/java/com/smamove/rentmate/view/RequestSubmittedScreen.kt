@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.smamove.rentmate.components.AppBottomNavigation
 import com.smamove.rentmate.components.AppButton
+import com.smamove.rentmate.components.AppOutlinedButton
 import com.smamove.rentmate.components.AppTopHeader
 import com.smamove.rentmate.components.StatusBadge
 import com.smamove.rentmate.model.MaintenanceRequest
@@ -36,7 +37,7 @@ fun RequestSubmittedScreen(
     onNavigate: (String) -> Unit
 ) {
     Scaffold(
-        containerColor = Color.White,
+        containerColor = AppColors.Background,
         bottomBar = {
             AppBottomNavigation(
                 currentRoute = "maintenance",
@@ -62,23 +63,23 @@ fun RequestSubmittedScreen(
                 // Check circle
                 Box(
                     modifier = Modifier
-                        .size(110.dp)
+                        .size(100.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFFEFFDF5)),
+                        .background(AppColors.Secondary),
                     contentAlignment = Alignment.Center
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(80.dp)
+                            .size(72.dp)
                             .clip(CircleShape)
-                            .background(AppColors.PrimaryGreen),
+                            .background(AppColors.Primary),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Check,
                             contentDescription = null,
                             tint = Color.White,
-                            modifier = Modifier.size(44.dp)
+                            modifier = Modifier.size(40.dp)
                         )
                     }
                 }
@@ -87,7 +88,7 @@ fun RequestSubmittedScreen(
 
                 Text(
                     text = "Request Submitted!",
-                    fontSize = 28.sp,
+                    fontSize = 26.sp,
                     fontWeight = FontWeight.Bold,
                     color = AppColors.TextPrimary,
                     textAlign = TextAlign.Center
@@ -96,7 +97,7 @@ fun RequestSubmittedScreen(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "Your landlord has been notified. We’ll keep you\nupdated on the repair.",
+                    text = "Your landlord has been notified.\nYou can track updates and progress in real time.",
                     fontSize = 14.sp,
                     color = AppColors.TextSecondary,
                     textAlign = TextAlign.Center,
@@ -105,35 +106,46 @@ fun RequestSubmittedScreen(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    border = BorderStroke(1.dp, AppColors.BorderLight)
-                ) {
-                    Column(modifier = Modifier.padding(20.dp)) {
-                        Text(
-                            text = request?.title ?: "Maintenance Request",
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = AppColors.TextPrimary
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        StatusBadge(status = request?.status ?: "Submitted")
+                if (request != null) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        shadowElevation = 0.5.dp
+                    ) {
+                        Column(modifier = Modifier.padding(18.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = request.id,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = AppColors.PrimaryDark
+                                )
+                                StatusBadge(status = request.status)
+                            }
 
-                        Spacer(modifier = Modifier.height(18.dp))
-                        HorizontalDivider(color = AppColors.BorderLight)
-                        Spacer(modifier = Modifier.height(18.dp))
+                            Spacer(modifier = Modifier.height(10.dp))
 
-                        SubmittedItemRow(label = "Request ID", value = request?.id ?: "Submitted")
-                        Spacer(modifier = Modifier.height(12.dp))
-                        SubmittedItemRow(label = "Category", value = request?.category ?: "General")
-                        Spacer(modifier = Modifier.height(12.dp))
-                        SubmittedItemRow(label = "Priority", value = request?.priority ?: "Medium")
-                        Spacer(modifier = Modifier.height(12.dp))
-                        SubmittedItemRow(label = "Property", value = "Active Rental Residence")
-                        Spacer(modifier = Modifier.height(12.dp))
-                        SubmittedItemRow(label = "Submitted", value = request?.date ?: "Today")
+                            Text(
+                                text = request.title,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = AppColors.TextPrimary
+                            )
+
+                            Spacer(modifier = Modifier.height(4.dp))
+
+                            Text(
+                                text = "${request.category} · Priority: ${request.priority}",
+                                fontSize = 12.sp,
+                                color = AppColors.TextSecondary
+                            )
+                        }
                     }
                 }
 
@@ -144,36 +156,15 @@ fun RequestSubmittedScreen(
                     onClick = onViewStatusClick
                 )
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
-                Text(
-                    text = "You can message your landlord at any time.",
-                    fontSize = 12.sp,
-                    color = AppColors.TextMuted
+                AppOutlinedButton(
+                    text = "Back to Maintenance",
+                    onClick = onBackClick
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))
             }
         }
-    }
-}
-
-@Composable
-private fun SubmittedItemRow(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(
-            text = label,
-            fontSize = 14.sp,
-            color = AppColors.TextSecondary
-        )
-        Text(
-            text = value,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = AppColors.TextPrimary
-        )
     }
 }

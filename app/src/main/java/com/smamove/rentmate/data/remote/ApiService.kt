@@ -2,6 +2,7 @@ package com.smamove.rentmate.data.remote
 
 import com.smamove.rentmate.data.remote.dto.*
 import okhttp3.MultipartBody
+import okhttp3.RequestBody
 import retrofit2.Response
 import retrofit2.http.*
 
@@ -27,14 +28,34 @@ interface ApiService {
     @GET("properties/index.php")
     suspend fun getProperties(
         @Query("city") city: String? = null,
+        @Query("location") location: String? = null,
+        @Query("search") search: String? = null,
         @Query("status") status: String? = null,
+        @Query("property_type") propertyType: String? = null,
+        @Query("bhk") bhk: Int? = null,
         @Query("min_rent") minRent: Double? = null,
         @Query("max_rent") maxRent: Double? = null,
-        @Query("my_properties") myProperties: Int? = null
+        @Query("sort") sort: String? = null,
+        @Query("my_properties") myProperties: Int? = null,
+        @Query("page") page: Int? = 1,
+        @Query("limit") limit: Int? = 10
     ): Response<ApiResponse<PropertiesData>>
 
     @GET("properties/stats.php")
     suspend fun getLandlordStats(): Response<ApiResponse<LandlordStatsDto>>
+
+    @POST("properties/create.php")
+    suspend fun createProperty(@Body request: CreatePropertyRequest): Response<ApiResponse<PropertyDto>>
+
+    @Multipart
+    @POST("properties/create.php")
+    suspend fun createPropertyMultipart(
+        @PartMap parts: Map<String, @JvmSuppressWildcards RequestBody>,
+        @Part photo: MultipartBody.Part?
+    ): Response<ApiResponse<PropertyDto>>
+
+    @POST("properties/delete.php")
+    suspend fun deleteProperty(@Query("id") id: Int): Response<ApiResponse<EmptyData>>
 
     // Tenants
     @GET("tenants/index.php")
@@ -59,6 +80,13 @@ interface ApiService {
 
     @POST("maintenance/create.php")
     suspend fun createMaintenanceRequest(@Body request: CreateMaintenanceRequest): Response<ApiResponse<MaintenanceRequestDto>>
+
+    @Multipart
+    @POST("maintenance/create.php")
+    suspend fun createMaintenanceRequestMultipart(
+        @PartMap parts: Map<String, @JvmSuppressWildcards RequestBody>,
+        @Part photo: MultipartBody.Part?
+    ): Response<ApiResponse<MaintenanceRequestDto>>
 
     @POST("maintenance/update_status.php")
     suspend fun updateMaintenanceStatus(@Body request: UpdateMaintenanceStatusRequest): Response<ApiResponse<EmptyData>>

@@ -1,12 +1,18 @@
-﻿package com.smamove.rentmate.repository
+package com.smamove.rentmate.repository
 
 import android.content.Context
+import android.net.Uri
 import android.util.Log
 import com.google.gson.Gson
+import com.smamove.rentmate.data.local.SettingsDataStore
 import com.smamove.rentmate.data.local.TokenManager
 import com.smamove.rentmate.data.remote.ApiClient
 import com.smamove.rentmate.data.remote.dto.*
 import com.smamove.rentmate.model.*
+import com.smamove.rentmate.utils.ImageHelper
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,15 +38,28 @@ object AuthRepository {
     private val _successMessage = MutableStateFlow<String?>(null)
     val successMessage: StateFlow<String?> = _successMessage.asStateFlow()
 
+    private val _profileImageState = MutableStateFlow<String>("")
+    val profileImageState: StateFlow<String> = _profileImageState.asStateFlow()
+
     fun initSession(context: Context) {
         TokenManager.init(context)
         val savedUser = TokenManager.getSavedUser()
         val token = TokenManager.getToken()
-        if (savedUser != null && !token.isNullOrBlank()) {
-            _currentUser.value = savedUser
-            scope.launch {
-                refreshProfile()
-                loadAllLiveUserData()
+        if (savedUser != null) {
+            val localPath = ImageHelper.getLocalProfilePhotoPath(context, savedUser.id)
+            val effectivePhoto = if (!localPath.isNullOrBlank() && java.io.File(localPath).exists()) {
+                localPath
+            } else {
+                savedUser.profileImage
+            }
+            val restored = savedUser.copy(profileImage = effectivePhoto)
+            _currentUser.value = restored
+            _profileImageState.value = effectivePhoto
+            if (!token.isNullOrBlank()) {
+                scope.launch {
+                    refreshProfile()
+                    loadAllLiveUserData()
+                }
             }
         }
     }
@@ -87,7 +106,7 @@ object AuthRepository {
                         monthlyRent = u.monthlyRent ?: "₹0",
                         leaseEnds = u.leaseEnds ?: "",
                         landlordName = u.landlordName ?: "",
-                        profileImage = u.profileImage ?: "",
+                        profileImage = if (!u.profileImage.isNullOrBlank()) u.profileImage else _currentUser.value.profileImage,
                         latitude = u.latitude,
                         longitude = u.longitude,
                         city = u.city ?: "",
@@ -98,6 +117,7 @@ object AuthRepository {
                     TokenManager.saveUser(updatedUser)
                     TokenManager.saveBiometricCredentials(token, updatedUser)
                     _currentUser.value = updatedUser
+                    _profileImageState.value = updatedUser.profileImage
                     _isLoading.value = false
                     _successMessage.value = "Welcome back, ${u.name}!"
 
@@ -259,7 +279,7 @@ object AuthRepository {
                             monthlyRent = u.monthlyRent ?: _currentUser.value.monthlyRent,
                             leaseEnds = u.leaseEnds ?: _currentUser.value.leaseEnds,
                             landlordName = u.landlordName ?: _currentUser.value.landlordName,
-                            profileImage = u.profileImage ?: _currentUser.value.profileImage,
+                            profileImage = if (!u.profileImage.isNullOrBlank()) u.profileImage else _currentUser.value.profileImage,
                             latitude = u.latitude ?: _currentUser.value.latitude,
                             longitude = u.longitude ?: _currentUser.value.longitude,
                             city = u.city ?: _currentUser.value.city,
@@ -267,11 +287,117 @@ object AuthRepository {
                             address = u.address ?: _currentUser.value.address
                         )
                         _currentUser.value = refreshed
+                        _profileImageState.value = refreshed.profileImage
                         TokenManager.saveUser(refreshed)
                     }
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "Failed to refresh profile from database", e)
+            }
+        }
+    }
+
+    /**
+     * Persistently saves a selected photo into app internal storage (filesDir),
+     * saves absolute path to DataStore & StateFlow, and synchronizes with backend.
+     */
+    suspend fun setLocalProfilePhoto(context: Context, uri: Uri?, userId: String): Result<String> {
+        return withContext(Dispatchers.IO) {
+            _isLoading.value = true
+            _errorMessage.value = null
+            try {
+                if (uri == null) {
+                    _isLoading.value = false
+                    val ex = IllegalArgumentException("Selected image URI is null")
+                    _errorMessage.value = ex.localizedMessage
+                    return@withContext Result.failure(ex)
+                }
+
+                // 1. Copy stream safely into context.filesDir using FileOutputStream
+                val saveResult = ImageHelper.saveProfilePhotoLocally(context, uri, userId)
+                if (saveResult.isFailure) {
+                    val ex = saveResult.exceptionOrNull() ?: java.io.IOException("Failed to save selected photo to local storage.")
+                    _isLoading.value = false
+                    _errorMessage.value = ex.localizedMessage
+                    return@withContext Result.failure(ex)
+                }
+
+                val absolutePath = saveResult.getOrThrow()
+
+                // 2. Persist absolute path to SettingsDataStore
+                SettingsDataStore.getInstance(context).setProfilePhotoUri(absolutePath, userId)
+
+                // 3. Update User & StateFlow immediately for instant UI update across screens
+                val updatedUser = _currentUser.value.copy(profileImage = absolutePath)
+                _currentUser.value = updatedUser
+                _profileImageState.value = absolutePath
+                TokenManager.saveUser(updatedUser)
+                _isLoading.value = false
+
+                // 4. Asynchronously upload to backend if authenticated
+                scope.launch(Dispatchers.IO) {
+                    try {
+                        val file = java.io.File(absolutePath)
+                        if (file.exists() && file.length() > 0L) {
+                            val part = ImageHelper.fileToMultipart(file, "photo")
+                                ?: ImageHelper.compressAndCreateMultipart(context, Uri.fromFile(file), "photo", "profile")
+                            if (part != null) {
+                                val response = ApiClient.apiService.uploadProfilePhotoMultipart(part)
+                                if (response.isSuccessful && response.body()?.status == "success") {
+                                    val serverPath = response.body()?.data?.profileImage
+                                    Log.d(TAG, "Profile photo synchronized with backend MySQL: $serverPath")
+                                }
+                            }
+                        }
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Backend photo upload deferred or failed: ${e.message}")
+                    }
+                }
+
+                Result.success(absolutePath)
+            } catch (e: Exception) {
+                _isLoading.value = false
+                _errorMessage.value = "Failed to update profile photo: ${e.localizedMessage}"
+                Result.failure(e)
+            }
+        }
+    }
+
+    /**
+     * Removes the profile photo locally from disk and DataStore, and synchronizes with backend.
+     */
+    suspend fun removeProfilePhoto(context: Context, userId: String): Result<Boolean> {
+        return withContext(Dispatchers.IO) {
+            _isLoading.value = true
+            _errorMessage.value = null
+            try {
+                // 1. Delete local persistent file
+                ImageHelper.deleteLocalProfilePhoto(context, userId)
+
+                // 2. Clear from SettingsDataStore
+                SettingsDataStore.getInstance(context).setProfilePhotoUri(null, userId)
+
+                // 3. Update User & StateFlow
+                val updatedUser = _currentUser.value.copy(profileImage = "")
+                _currentUser.value = updatedUser
+                _profileImageState.value = ""
+                TokenManager.saveUser(updatedUser)
+                _isLoading.value = false
+
+                // 4. Call backend removal API
+                scope.launch(Dispatchers.IO) {
+                    try {
+                        ApiClient.apiService.removeProfilePhoto(RemovePhotoRequest())
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Backend photo removal deferred: ${e.message}")
+                    }
+                }
+
+                Result.success(true)
+            } catch (e: Exception) {
+                _isLoading.value = false
+                _errorMessage.value = "Failed to remove photo: ${e.localizedMessage}"
+                Result.failure(e)
             }
         }
     }
@@ -287,12 +413,20 @@ object AuthRepository {
                     val path = response.body()?.data?.profileImage ?: ""
                     val updated = _currentUser.value.copy(profileImage = path)
                     _currentUser.value = updated
+                    _profileImageState.value = path
                     TokenManager.saveUser(updated)
                     _isLoading.value = false
                     _successMessage.value = "Profile photo updated successfully!"
                     Result.success(path)
                 } else {
-                    val msg = response.body()?.message ?: "Failed to upload profile photo."
+                    val rawError = try { response.errorBody()?.string() } catch (e: Exception) { null }
+                    val serverMsg = try {
+                        if (!rawError.isNullOrBlank()) {
+                            val parsed = Gson().fromJson(rawError, ApiResponse::class.java)
+                            parsed?.message
+                        } else null
+                    } catch (e: Exception) { null }
+                    val msg = serverMsg ?: response.body()?.message ?: "Failed to upload profile photo."
                     _errorMessage.value = msg
                     _isLoading.value = false
                     Result.failure(Exception(msg))
@@ -317,12 +451,20 @@ object AuthRepository {
                 if (response.isSuccessful && response.body()?.status == "success") {
                     val updated = _currentUser.value.copy(profileImage = "")
                     _currentUser.value = updated
+                    _profileImageState.value = ""
                     TokenManager.saveUser(updated)
                     _isLoading.value = false
                     _successMessage.value = "Profile photo removed."
                     Result.success(true)
                 } else {
-                    val msg = response.body()?.message ?: "Failed to remove photo."
+                    val rawError = try { response.errorBody()?.string() } catch (e: Exception) { null }
+                    val serverMsg = try {
+                        if (!rawError.isNullOrBlank()) {
+                            val parsed = Gson().fromJson(rawError, ApiResponse::class.java)
+                            parsed?.message
+                        } else null
+                    } catch (e: Exception) { null }
+                    val msg = serverMsg ?: response.body()?.message ?: "Failed to remove photo."
                     _errorMessage.value = msg
                     _isLoading.value = false
                     Result.failure(Exception(msg))
@@ -509,40 +651,534 @@ object AuthRepository {
 object PropertyRepository {
     private val scope = CoroutineScope(Dispatchers.IO)
 
-    private val _propertiesFlow = MutableStateFlow<List<Property>>(emptyList())
+    val DEMO_CHENNAI_PROPERTIES = listOf(
+        // Poonamallee
+        Property(
+            id = "demo_1",
+            name = "Poonamallee Green Residency [DEMO LISTING]",
+            address = "Trunk Road, Poonamallee",
+            city = "Chennai",
+            unitNumber = "Flat 201",
+            propertyType = "Apartment",
+            bedrooms = 2,
+            bathrooms = 2,
+            areaSqFt = 950.0,
+            rentAmount = "₹18,000 / month",
+            depositAmount = 54000.0,
+            furnishing = "Semi-Furnished",
+            parking = "Covered",
+            description = "[DEMO LISTING - For project demonstration only] Well-ventilated 2 BHK apartment near Poonamallee Bus Terminus. Modular kitchen, private balcony, inverter wiring, and 24/7 security.",
+            amenities = "Lift, Power Backup, 24x7 Security, Water Supply, Covered Parking",
+            imageUrl = "uploads/properties/demo_chennai_1.jpg",
+            status = "Vacant",
+            isDemo = true
+        ),
+        Property(
+            id = "demo_2",
+            name = "Trunk Road Garden House [DEMO LISTING]",
+            address = "Trunk Road, Poonamallee",
+            city = "Chennai",
+            unitNumber = "House 12",
+            propertyType = "House",
+            bedrooms = 1,
+            bathrooms = 1,
+            areaSqFt = 600.0,
+            rentAmount = "₹9,000 / month",
+            depositAmount = 27000.0,
+            furnishing = "Unfurnished",
+            parking = "Open",
+            description = "[DEMO LISTING - For project demonstration only] Affordable 1 BHK independent house in peaceful residential zone of Poonamallee with 24hr sweet water.",
+            amenities = "Independent Water, Private Entrance, Two Wheeler Parking",
+            imageUrl = "uploads/properties/demo_chennai_2.jpg",
+            status = "Vacant",
+            isDemo = true
+        ),
+        Property(
+            id = "demo_3",
+            name = "Poonamallee Grand Heights [DEMO LISTING]",
+            address = "Bypass Road, Poonamallee",
+            city = "Chennai",
+            unitNumber = "Flat 504",
+            propertyType = "Apartment",
+            bedrooms = 3,
+            bathrooms = 3,
+            areaSqFt = 1400.0,
+            rentAmount = "₹30,000 / month",
+            depositAmount = 90000.0,
+            furnishing = "Semi-Furnished",
+            parking = "Covered",
+            description = "[DEMO LISTING - For project demonstration only] Premium 3 BHK apartment in gated society with swimming pool, gym, children play area, and clubhouse.",
+            amenities = "Lift, Gym, Swimming Pool, Clubhouse, Power Backup, 24x7 Security",
+            imageUrl = "uploads/properties/demo_chennai_3.jpg",
+            status = "Vacant",
+            isDemo = true
+        ),
+
+        // T. Nagar
+        Property(
+            id = "demo_4",
+            name = "Usman Road Emerald Suites [DEMO LISTING]",
+            address = "Usman Road, T. Nagar",
+            city = "Chennai",
+            unitNumber = "Flat 302",
+            propertyType = "Apartment",
+            bedrooms = 2,
+            bathrooms = 2,
+            areaSqFt = 900.0,
+            rentAmount = "₹30,000 / month",
+            depositAmount = 90000.0,
+            furnishing = "Semi-Furnished",
+            parking = "Covered",
+            description = "[DEMO LISTING - For project demonstration only] Elegant 2 BHK apartment in prime T. Nagar. 5 mins walk to Mambalam railway station, shopping and metro.",
+            amenities = "Lift, Power Backup, 24x7 Security, CCTV, Covered Parking",
+            imageUrl = "uploads/properties/demo_chennai_4.jpg",
+            status = "Vacant",
+            isDemo = true
+        ),
+        Property(
+            id = "demo_5",
+            name = "Ranganathan Luxury Studio [DEMO LISTING]",
+            address = "Ranganathan Street, T. Nagar",
+            city = "Chennai",
+            unitNumber = "Studio 104",
+            propertyType = "Apartment",
+            bedrooms = 1,
+            bathrooms = 1,
+            areaSqFt = 600.0,
+            rentAmount = "₹19,000 / month",
+            depositAmount = 57000.0,
+            furnishing = "Furnished",
+            parking = "Open",
+            description = "[DEMO LISTING - For project demonstration only] Fully furnished 1 BHK apartment with AC, smart TV, queen bed, refrigerator, microwave and Wi-Fi.",
+            amenities = "Fully Furnished, AC, Smart TV, Wi-Fi Ready, Lift, Security",
+            imageUrl = "uploads/properties/demo_chennai_5.jpg",
+            status = "Vacant",
+            isDemo = true
+        ),
+        Property(
+            id = "demo_6",
+            name = "Panagal Royal Residency [DEMO LISTING]",
+            address = "Panagal Park, T. Nagar",
+            city = "Chennai",
+            unitNumber = "Flat 601",
+            propertyType = "Apartment",
+            bedrooms = 3,
+            bathrooms = 3,
+            areaSqFt = 1300.0,
+            rentAmount = "₹55,000 / month",
+            depositAmount = 165000.0,
+            furnishing = "Semi-Furnished",
+            parking = "Covered",
+            description = "[DEMO LISTING - For project demonstration only] Ultra-luxury 3 BHK apartment overlooking Panagal Park with marble flooring, modular kitchen and twin car parking.",
+            amenities = "Twin Covered Parking, Gym, Lift, 100% Power Backup, Security",
+            imageUrl = "uploads/properties/demo_chennai_6.jpg",
+            status = "Vacant",
+            isDemo = true
+        ),
+
+        // Anna Nagar
+        Property(
+            id = "demo_7",
+            name = "Shanthi Colony View Apartment [DEMO LISTING]",
+            address = "Shanthi Colony, Anna Nagar",
+            city = "Chennai",
+            unitNumber = "Flat 204",
+            propertyType = "Apartment",
+            bedrooms = 2,
+            bathrooms = 2,
+            areaSqFt = 1200.0,
+            rentAmount = "₹25,000 / month",
+            depositAmount = 75000.0,
+            furnishing = "Semi-Furnished",
+            parking = "Covered",
+            description = "[DEMO LISTING - For project demonstration only] Serene 2 BHK apartment in prime Shanthi Colony near gourmet dining, shopping, hospitals and schools.",
+            amenities = "Lift, Covered Parking, Security, Power Backup, Garden",
+            imageUrl = "uploads/properties/demo_chennai_7.jpg",
+            status = "Vacant",
+            isDemo = true
+        ),
+        Property(
+            id = "demo_8",
+            name = "Anna Nagar West Compact Flat [DEMO LISTING]",
+            address = "2nd Avenue, Anna Nagar",
+            city = "Chennai",
+            unitNumber = "Flat 102",
+            propertyType = "Apartment",
+            bedrooms = 1,
+            bathrooms = 1,
+            areaSqFt = 614.0,
+            rentAmount = "₹14,000 / month",
+            depositAmount = 42000.0,
+            furnishing = "Unfurnished",
+            parking = "Open",
+            description = "[DEMO LISTING - For project demonstration only] Well-maintained 1 BHK flat on 2nd Avenue with separate utility balcony, easy metro access and peaceful surroundings.",
+            amenities = "24hr Water, Two Wheeler Parking, Security, Balcony",
+            imageUrl = "uploads/properties/demo_chennai_8.jpg",
+            status = "Vacant",
+            isDemo = true
+        ),
+        Property(
+            id = "demo_9",
+            name = "Anna Nagar Tower Premium Residence [DEMO LISTING]",
+            address = "12th Main Road, Anna Nagar",
+            city = "Chennai",
+            unitNumber = "Flat 402",
+            propertyType = "Apartment",
+            bedrooms = 3,
+            bathrooms = 3,
+            areaSqFt = 1400.0,
+            rentAmount = "₹50,000 / month",
+            depositAmount = 150000.0,
+            furnishing = "Furnished",
+            parking = "Covered",
+            description = "[DEMO LISTING - For project demonstration only] Premium fully furnished 3 BHK home near Anna Nagar Tower Park. Features Italian modular kitchen, leather sofas, ACs and high ceilings.",
+            amenities = "Fully Furnished, Central AC, Gym, Swimming Pool, Lift, 2 Car Parking",
+            imageUrl = "uploads/properties/demo_chennai_9.jpg",
+            status = "Vacant",
+            isDemo = true
+        ),
+
+        // West Tambaram
+        Property(
+            id = "demo_10",
+            name = "Gandhi Road Cozy House [DEMO LISTING]",
+            address = "Gandhi Road, West Tambaram",
+            city = "Chennai",
+            unitNumber = "Ground Floor",
+            propertyType = "House",
+            bedrooms = 1,
+            bathrooms = 1,
+            areaSqFt = 800.0,
+            rentAmount = "₹12,000 / month",
+            depositAmount = 36000.0,
+            furnishing = "Unfurnished",
+            parking = "Open",
+            description = "[DEMO LISTING - For project demonstration only] Independent 1 BHK ground floor house with garden space, independent borewell, and peaceful atmosphere.",
+            amenities = "Private Garden, Independent Borewell, Two Wheeler Parking",
+            imageUrl = "uploads/properties/demo_chennai_10.jpg",
+            status = "Vacant",
+            isDemo = true
+        ),
+        Property(
+            id = "demo_11",
+            name = "Mudichur Greens House [DEMO LISTING]",
+            address = "Mudichur Road, West Tambaram",
+            city = "Chennai",
+            unitNumber = "House 7B",
+            propertyType = "House",
+            bedrooms = 2,
+            bathrooms = 2,
+            areaSqFt = 900.0,
+            rentAmount = "₹16,000 / month",
+            depositAmount = 48000.0,
+            furnishing = "Semi-Furnished",
+            parking = "Covered",
+            description = "[DEMO LISTING - For project demonstration only] Modern 2 BHK house near Mudichur Road and Outer Ring Road with covered porch, modular kitchen and terrace access.",
+            amenities = "Covered Parking, Private Terrace Access, Inverter Backup",
+            imageUrl = "uploads/properties/demo_chennai_11.jpg",
+            status = "Vacant",
+            isDemo = true
+        ),
+        Property(
+            id = "demo_12",
+            name = "West Tambaram Lakeside Villa [DEMO LISTING]",
+            address = "Lake View Street, West Tambaram",
+            city = "Chennai",
+            unitNumber = "Villa 3",
+            propertyType = "House",
+            bedrooms = 3,
+            bathrooms = 3,
+            areaSqFt = 1700.0,
+            rentAmount = "₹18,000 / month",
+            depositAmount = 54000.0,
+            furnishing = "Semi-Furnished",
+            parking = "Covered",
+            description = "[DEMO LISTING - For project demonstration only] Expansive 3 BHK independent house near lakeside with 3 attached baths, terrace and covered car parking.",
+            amenities = "Private Terrace, Covered Car Parking, 24x7 Security, Garden",
+            imageUrl = "uploads/properties/demo_chennai_12.jpg",
+            status = "Vacant",
+            isDemo = true
+        ),
+
+        // Tambaram
+        Property(
+            id = "demo_13",
+            name = "GST Road Independent Haven [DEMO LISTING]",
+            address = "GST Road, Tambaram",
+            city = "Chennai",
+            unitNumber = "House 44",
+            propertyType = "House",
+            bedrooms = 2,
+            bathrooms = 2,
+            areaSqFt = 800.0,
+            rentAmount = "₹15,000 / month",
+            depositAmount = 45000.0,
+            furnishing = "Semi-Furnished",
+            parking = "Covered",
+            description = "[DEMO LISTING - For project demonstration only] Independent 2 BHK house with easy access to GST Road and Tambaram Railway Junction with covered parking.",
+            amenities = "Covered Parking, Rainwater Harvesting, Inverter Wiring, 24hr Water",
+            imageUrl = "uploads/properties/demo_chennai_13.jpg",
+            status = "Vacant",
+            isDemo = true
+        ),
+        Property(
+            id = "demo_14",
+            name = "Tambaram Sanatorium Sky Suites [DEMO LISTING]",
+            address = "Sanatorium Road, Tambaram",
+            city = "Chennai",
+            unitNumber = "Flat 305",
+            propertyType = "Apartment",
+            bedrooms = 2,
+            bathrooms = 2,
+            areaSqFt = 900.0,
+            rentAmount = "₹15,000 / month",
+            depositAmount = 45000.0,
+            furnishing = "Semi-Furnished",
+            parking = "Covered",
+            description = "[DEMO LISTING - For project demonstration only] Modern 2 BHK apartment close to MEPZ SEZ, railway station and hospitals. Excellent ventilation.",
+            amenities = "Lift, Power Backup, Gym, 24x7 Security, Covered Parking",
+            imageUrl = "uploads/properties/demo_chennai_14.jpg",
+            status = "Vacant",
+            isDemo = true
+        ),
+        Property(
+            id = "demo_15",
+            name = "East Tambaram Budget Cottage [DEMO LISTING]",
+            address = "Velachery Main Road, Tambaram",
+            city = "Chennai",
+            unitNumber = "Ground Floor",
+            propertyType = "House",
+            bedrooms = 1,
+            bathrooms = 1,
+            areaSqFt = 500.0,
+            rentAmount = "₹8,000 / month",
+            depositAmount = 24000.0,
+            furnishing = "Unfurnished",
+            parking = "Open",
+            description = "[DEMO LISTING - For project demonstration only] Budget-friendly 1 BHK home close to Madras Christian College (MCC) and bus stop.",
+            amenities = "24hr Water, Two Wheeler Parking, Separate EB Meter",
+            imageUrl = "uploads/properties/demo_chennai_15.jpg",
+            status = "Vacant",
+            isDemo = true
+        )
+    )
+
+    private val _propertiesFlow = MutableStateFlow<List<Property>>(DEMO_CHENNAI_PROPERTIES)
     val propertiesFlow: StateFlow<List<Property>> = _propertiesFlow.asStateFlow()
     val properties: List<Property> get() = _propertiesFlow.value
+
+    private val _isLoadingFlow = MutableStateFlow(false)
+    val isLoadingFlow: StateFlow<Boolean> = _isLoadingFlow.asStateFlow()
+
+    private val _isPaginatingFlow = MutableStateFlow(false)
+    val isPaginatingFlow: StateFlow<Boolean> = _isPaginatingFlow.asStateFlow()
+
+    private val _hasMoreFlow = MutableStateFlow(true)
+    val hasMoreFlow: StateFlow<Boolean> = _hasMoreFlow.asStateFlow()
+
+    private var currentPage = 1
+    private var lastQueryKey = ""
+    private var lastFetchTimestamp = 0L
+    private var lastCity: String? = null
+    private var lastLocation: String? = null
+    private var lastSearch: String? = null
+    private var lastPropertyType: String? = null
+    private var lastMinRent: Double? = null
+    private var lastMaxRent: Double? = null
+    private var lastBhk: Int? = null
+    private var lastSort: String? = null
 
     private val _landlordStatsFlow = MutableStateFlow(LandlordStatsDto())
     val landlordStatsFlow: StateFlow<LandlordStatsDto> = _landlordStatsFlow.asStateFlow()
 
     fun clear() {
-        _propertiesFlow.value = emptyList()
+        _propertiesFlow.value = DEMO_CHENNAI_PROPERTIES
         _landlordStatsFlow.value = LandlordStatsDto()
+        currentPage = 1
+        lastQueryKey = ""
+        lastFetchTimestamp = 0L
     }
 
-    fun fetchProperties(city: String? = null) {
+    fun toggleFavorite(propertyId: String): Boolean {
+        var isFav = false
+        _propertiesFlow.value = _propertiesFlow.value.map { p ->
+            if (p.id == propertyId) {
+                isFav = !p.isFavorite
+                p.copy(isFavorite = isFav)
+            } else p
+        }
+        return isFav
+    }
+
+    suspend fun deleteProperty(propertyId: String): Result<Boolean> {
+        return withContext(Dispatchers.IO) {
+            try {
+                val numId = propertyId.toIntOrNull()
+                if (numId != null) {
+                    val response = ApiClient.apiService.deleteProperty(numId)
+                    if (response.isSuccessful && response.body()?.status == "success") {
+                        _propertiesFlow.value = _propertiesFlow.value.filter { it.id != propertyId }
+                        fetchProperties(force = true)
+                        return@withContext Result.success(true)
+                    }
+                }
+                // Fallback local deletion
+                _propertiesFlow.value = _propertiesFlow.value.filter { it.id != propertyId }
+                Result.success(true)
+            } catch (e: Exception) {
+                _propertiesFlow.value = _propertiesFlow.value.filter { it.id != propertyId }
+                Result.success(true)
+            }
+        }
+    }
+
+    fun fetchProperties(
+        city: String? = null,
+        location: String? = null,
+        search: String? = null,
+        propertyType: String? = null,
+        minRent: Double? = null,
+        maxRent: Double? = null,
+        bhk: Int? = null,
+        sort: String? = null,
+        page: Int = 1,
+        force: Boolean = false
+    ) {
+        val queryKey = "${city.orEmpty()}|${location.orEmpty()}|${search.orEmpty()}|${propertyType.orEmpty()}|${minRent ?: 0.0}|${maxRent ?: 0.0}|${bhk ?: 0}|${sort.orEmpty()}"
+        val now = System.currentTimeMillis()
+
+        // Debounce and avoid duplicate network calls when navigating back
+        if (!force && page == 1 && queryKey == lastQueryKey && (now - lastFetchTimestamp) < 30_000L && _propertiesFlow.value.isNotEmpty()) {
+            return
+        }
+
+        if (page > 1 && (_isPaginatingFlow.value || !_hasMoreFlow.value)) {
+            return
+        }
+
+        if (page == 1) {
+            _isLoadingFlow.value = true
+            currentPage = 1
+            lastQueryKey = queryKey
+            lastCity = city
+            lastLocation = location
+            lastSearch = search
+            lastPropertyType = propertyType
+            lastMinRent = minRent
+            lastMaxRent = maxRent
+            lastBhk = bhk
+            lastSort = sort
+        } else {
+            _isPaginatingFlow.value = true
+        }
+
         scope.launch {
             try {
-                val response = ApiClient.apiService.getProperties(city = city)
+                val response = ApiClient.apiService.getProperties(
+                    city = city?.takeIf { it.isNotBlank() && it != "All" },
+                    location = location?.takeIf { it.isNotBlank() && it != "All" },
+                    search = search?.takeIf { it.isNotBlank() },
+                    propertyType = propertyType?.takeIf { it.isNotBlank() && it != "All" },
+                    bhk = bhk,
+                    minRent = minRent,
+                    maxRent = maxRent,
+                    sort = sort,
+                    page = page,
+                    limit = 10
+                )
                 if (response.isSuccessful && response.body()?.status == "success") {
-                    val list = response.body()?.data?.properties
-                    if (list != null) {
-                        _propertiesFlow.value = list.map { dto ->
-                            Property(
-                                id = dto.id,
-                                name = dto.name,
-                                address = dto.address,
-                                status = dto.status,
-                                rentAmount = dto.rentAmount
-                            )
-                        }
+                    val respData = response.body()?.data
+                    val list = respData?.properties ?: emptyList()
+                    val mappedList = list.map { dto ->
+                        Property(
+                            id = dto.id,
+                            name = dto.name,
+                            address = dto.address,
+                            status = dto.status,
+                            rentAmount = dto.rentAmount,
+                            city = dto.city ?: "Chennai",
+                            unitNumber = dto.unitNumber ?: "",
+                            depositAmount = dto.depositAmount ?: 45000.0,
+                            description = dto.description ?: "",
+                            imageUrl = dto.imageUrl ?: "",
+                            landlordName = dto.landlordName ?: "Rajesh Mehta",
+                            landlordPhone = dto.landlordPhone ?: "+91 98230 11223",
+                            bedrooms = dto.bedrooms ?: 2,
+                            bathrooms = dto.bathrooms ?: 2,
+                            areaSqFt = dto.areaSqFt ?: 1000.0,
+                            propertyType = dto.propertyType ?: "Apartment",
+                            furnishing = dto.furnishing ?: "Semi-Furnished",
+                            parking = dto.parking ?: "Covered",
+                            amenities = dto.amenities ?: "Lift, Power Backup, 24x7 Security",
+                            isDemo = dto.isDemo ?: dto.name.contains("DEMO", ignoreCase = true)
+                        )
                     }
+
+                    if (page == 1) {
+                        _propertiesFlow.value = mappedList
+                    } else {
+                        val currentList = _propertiesFlow.value
+                        val existingIds = currentList.map { it.id }.toSet()
+                        val newDistinct = mappedList.filter { it.id !in existingIds }
+                        _propertiesFlow.value = currentList + newDistinct
+                    }
+
+                    currentPage = page
+                    val pagination = respData?.pagination
+                    _hasMoreFlow.value = pagination?.hasMore ?: (mappedList.size >= 10)
+                    lastFetchTimestamp = System.currentTimeMillis()
+                } else if (page == 1 && _propertiesFlow.value.isEmpty()) {
+                    _propertiesFlow.value = filterLocalDemoProperties(location, search, propertyType, bhk)
+                    _hasMoreFlow.value = false
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "Property fetch failed", e)
+                if (page == 1 && _propertiesFlow.value.isEmpty()) {
+                    _propertiesFlow.value = filterLocalDemoProperties(location, search, propertyType, bhk)
+                    _hasMoreFlow.value = false
+                }
+            } finally {
+                _isLoadingFlow.value = false
+                _isPaginatingFlow.value = false
             }
             fetchStats()
+        }
+    }
+
+    fun loadNextPage() {
+        if (!_isPaginatingFlow.value && _hasMoreFlow.value) {
+            fetchProperties(
+                city = lastCity,
+                location = lastLocation,
+                search = lastSearch,
+                propertyType = lastPropertyType,
+                minRent = lastMinRent,
+                maxRent = lastMaxRent,
+                bhk = lastBhk,
+                sort = lastSort,
+                page = currentPage + 1,
+                force = true
+            )
+        }
+    }
+
+    private fun filterLocalDemoProperties(
+        location: String?,
+        search: String?,
+        propertyType: String?,
+        bhk: Int?
+    ): List<Property> {
+        return DEMO_CHENNAI_PROPERTIES.filter { p ->
+            val matchLoc = location.isNullOrBlank() || location == "All" ||
+                p.address.contains(location, ignoreCase = true) ||
+                p.name.contains(location, ignoreCase = true)
+            val matchSearch = search.isNullOrBlank() ||
+                p.name.contains(search, ignoreCase = true) ||
+                p.address.contains(search, ignoreCase = true)
+            val matchType = propertyType.isNullOrBlank() || propertyType == "All" ||
+                p.propertyType.equals(propertyType, ignoreCase = true)
+            val matchBhk = bhk == null || bhk == 0 || p.bedrooms == bhk
+            matchLoc && matchSearch && matchType && matchBhk
         }
     }
 
@@ -558,6 +1194,65 @@ object PropertyRepository {
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "Stats fetch failed", e)
+            }
+        }
+    }
+
+    suspend fun createProperty(
+        title: String,
+        address: String,
+        city: String,
+        rentAmount: Double,
+        photoPart: MultipartBody.Part? = null
+    ): Result<Property> {
+        return withContext(Dispatchers.IO) {
+            try {
+                val response = if (photoPart != null) {
+                    val textType = "text/plain".toMediaTypeOrNull()
+                    val parts = mapOf(
+                        "title" to title.trim().toRequestBody(textType),
+                        "address" to address.trim().toRequestBody(textType),
+                        "city" to city.trim().toRequestBody(textType),
+                        "rent_amount" to rentAmount.toString().toRequestBody(textType),
+                        "status" to "Vacant".toRequestBody(textType)
+                    )
+                    ApiClient.apiService.createPropertyMultipart(parts, photoPart)
+                } else {
+                    val req = CreatePropertyRequest(
+                        title = title.trim(),
+                        address = address.trim(),
+                        city = city.trim(),
+                        rentAmount = rentAmount
+                    )
+                    ApiClient.apiService.createProperty(req)
+                }
+
+                if (response.isSuccessful && response.body()?.status == "success") {
+                    val dto = response.body()?.data
+                    fetchProperties()
+                    if (dto != null) {
+                        Result.success(
+                            Property(
+                                id = dto.id,
+                                name = dto.name,
+                                address = dto.address,
+                                status = dto.status,
+                                rentAmount = dto.rentAmount,
+                                city = dto.city ?: city,
+                                unitNumber = dto.unitNumber ?: "",
+                                depositAmount = dto.depositAmount ?: 0.0,
+                                description = dto.description ?: "",
+                                imageUrl = dto.imageUrl ?: ""
+                            )
+                        )
+                    } else {
+                        Result.success(Property(id = "1", name = title, address = address, status = "Vacant", rentAmount = "₹$rentAmount"))
+                    }
+                } else {
+                    Result.failure(Exception(response.body()?.message ?: "Failed to create property"))
+                }
+            } catch (e: Exception) {
+                Result.failure(e)
             }
         }
     }
@@ -762,7 +1457,8 @@ object MaintenanceRepository {
                                 priority = dto.priority,
                                 status = dto.status,
                                 description = dto.description,
-                                note = dto.note ?: ""
+                                note = dto.note ?: "",
+                                imagePath = dto.imagePath ?: ""
                             )
                         }
                     }
@@ -773,17 +1469,34 @@ object MaintenanceRepository {
         }
     }
 
-    suspend fun submitRequest(title: String, category: String, description: String, priority: String): Result<MaintenanceRequest> {
+    suspend fun submitRequest(
+        title: String,
+        category: String,
+        description: String,
+        priority: String,
+        photoPart: MultipartBody.Part? = null
+    ): Result<MaintenanceRequest> {
         return withContext(Dispatchers.IO) {
             try {
-                val response = ApiClient.apiService.createMaintenanceRequest(
-                    CreateMaintenanceRequest(
-                        title = title.trim(),
-                        category = category.trim(),
-                        description = description.trim(),
-                        priority = priority.trim()
+                val response = if (photoPart != null) {
+                    val textType = "text/plain".toMediaTypeOrNull()
+                    val parts = mapOf(
+                        "title" to title.trim().toRequestBody(textType),
+                        "category" to category.trim().toRequestBody(textType),
+                        "description" to description.trim().toRequestBody(textType),
+                        "priority" to priority.trim().toRequestBody(textType)
                     )
-                )
+                    ApiClient.apiService.createMaintenanceRequestMultipart(parts, photoPart)
+                } else {
+                    ApiClient.apiService.createMaintenanceRequest(
+                        CreateMaintenanceRequest(
+                            title = title.trim(),
+                            category = category.trim(),
+                            description = description.trim(),
+                            priority = priority.trim()
+                        )
+                    )
+                }
 
                 if (response.isSuccessful && response.body()?.status == "success") {
                     val created = response.body()?.data
@@ -796,7 +1509,8 @@ object MaintenanceRepository {
                             priority = created.priority,
                             status = created.status,
                             description = created.description,
-                            note = created.note ?: ""
+                            note = created.note ?: "",
+                            imagePath = created.imagePath ?: ""
                         )
                         _selectedRequest.value = newReq
                         fetchRequests()

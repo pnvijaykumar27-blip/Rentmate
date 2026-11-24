@@ -1,5 +1,5 @@
 <?php
-// RentMate AI - List Properties API
+// RentMate AI - High-Performance Optimized Properties API
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../config/database.php';
@@ -10,66 +10,114 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     send_error('Method Not Allowed', 405);
 }
 
-// Optional auth: tenants, landlords or guests can view properties
+// Enable client and proxy cache for fast subsequent loads
+header('Cache-Control: private, max-age=30');
+
+// Optional auth: guests, tenants and landlords can view public listings
 $token = get_bearer_token();
 $currentUser = $token ? require_auth() : null;
 
 $pdo = Database::getConnection();
 
-// Filters & Pagination
+// Query Filters & Pagination parameters
 $city = isset($_GET['city']) ? trim($_GET['city']) : '';
+$location = isset($_GET['location']) ? trim($_GET['location']) : '';
+$search = isset($_GET['search']) ? trim($_GET['search']) : '';
 $status = isset($_GET['status']) ? trim($_GET['status']) : '';
+$propertyType = isset($_GET['property_type']) ? trim($_GET['property_type']) : '';
+$bhk = isset($_GET['bhk']) && (int)$_GET['bhk'] > 0 ? (int)$_GET['bhk'] : null;
 $minRent = isset($_GET['min_rent']) ? (float)$_GET['min_rent'] : null;
 $maxRent = isset($_GET['max_rent']) ? (float)$_GET['max_rent'] : null;
+$sort = isset($_GET['sort']) ? trim($_GET['sort']) : '';
 $page = max(1, (int)($_GET['page'] ?? 1));
-$limit = min(50, max(1, (int)($_GET['limit'] ?? 20)));
+$limit = min(50, max(1, (int)($_GET['limit'] ?? 10))); // 10 properties per request
 $offset = ($page - 1) * $limit;
 
 $where = ["1=1"];
 $params = [];
 
-// If landlord is logged in and specifically requests their own
+// Landlord specific filter
 if ($currentUser && $currentUser['role'] === 'landlord' && isset($_GET['my_properties'])) {
     $where[] = "p.landlord_id = :landlord_id";
     $params['landlord_id'] = $currentUser['id'];
 }
 
-if (!empty($city)) {
-    $where[] = "p.city LIKE :city";
+// City filter
+if (!empty($city) && strtolower($city) !== 'all') {
+    $where[] = "(p.city LIKE :city OR p.address LIKE :city)";
     $params['city'] = "%{$city}%";
 }
 
-if (!empty($status)) {
+// Optimized Location filtering for Chennai hubs
+if (!empty($location) && strtolower($location) !== 'all') {
+    $where[] = "(p.address LIKE :location OR p.city LIKE :location OR p.title LIKE :location)";
+    $params['location'] = "%{$location}%";
+}
+
+// Search text filtering
+if (!empty($search)) {
+    $where[] = "(p.title LIKE :search OR p.address LIKE :search OR p.city LIKE :search OR p.property_type LIKE :search)";
+    $params['search'] = "%{$search}%";
+}
+
+// Status filter
+if (!empty($status) && strtolower($status) !== 'all') {
     $where[] = "p.status = :status";
     $params['status'] = $status;
 }
 
-if ($minRent !== null) {
+// Property type filter (Apartment, House, Villa, Studio)
+if (!empty($propertyType) && strtolower($propertyType) !== 'all') {
+    $where[] = "(p.property_type LIKE :property_type OR p.title LIKE :property_type)";
+    $params['property_type'] = "%{$propertyType}%";
+}
+
+// BHK filter
+if ($bhk !== null) {
+    if ($bhk >= 3) {
+        $where[] = "p.bhk >= 3";
+    } else {
+        $where[] = "p.bhk = :bhk";
+        $params['bhk'] = $bhk;
+    }
+}
+
+// Rent range filters
+if ($minRent !== null && $minRent > 0) {
     $where[] = "p.rent_amount >= :min_rent";
     $params['min_rent'] = $minRent;
 }
 
-if ($maxRent !== null) {
+if ($maxRent !== null && $maxRent > 0) {
     $where[] = "p.rent_amount <= :max_rent";
     $params['max_rent'] = $maxRent;
 }
 
 $whereClause = implode(" AND ", $where);
 
-// Count total
+// Sorting logic using indexed columns
+$orderBy = "p.is_demo DESC, p.id DESC";
+if ($sort === 'rent_asc' || $sort === 'lowest_rent' || $sort === 'Lowest Rent' || $sort === 'Rent: Low to High') {
+    $orderBy = "p.rent_amount ASC, p.id DESC";
+} elseif ($sort === 'rent_desc' || $sort === 'highest_rent' || $sort === 'Highest Rent' || $sort === 'Rent: High to Low') {
+    $orderBy = "p.rent_amount DESC, p.id DESC";
+}
+
+// Fast count query
 $countStmt = $pdo->prepare("SELECT COUNT(*) FROM properties p WHERE {$whereClause}");
 $countStmt->execute($params);
 $totalRecords = (int)$countStmt->fetchColumn();
 
-// Fetch records
+// Optimized select query with LIMIT and OFFSET
 $sql = "
     SELECT p.id, p.title, p.address, p.city, p.unit_number,
-           p.rent_amount, p.deposit_amount, p.status, p.description,
+           p.rent_amount, p.deposit_amount, p.status,
+           p.property_type, p.bhk, p.bathrooms, p.area_sqft, p.furnishing, p.parking, p.amenities, p.is_demo,
            p.primary_image_url, u.name AS landlord_name, u.phone AS landlord_phone
     FROM properties p
     LEFT JOIN users u ON p.landlord_id = u.id
     WHERE {$whereClause}
-    ORDER BY p.id ASC
+    ORDER BY {$orderBy}
     LIMIT :limit OFFSET :offset
 ";
 
@@ -93,11 +141,22 @@ $formatted = array_map(function ($row) {
         'rentAmount' => '₹' . number_format((float)$row['rent_amount']) . ' / month',
         'rawRent' => (float)$row['rent_amount'],
         'depositAmount' => (float)$row['deposit_amount'],
-        'description' => $row['description'] ?? '',
-        'landlordName' => $row['landlord_name'] ?? '',
-        'landlordPhone' => $row['landlord_phone'] ?? ''
+        'imageUrl' => $row['primary_image_url'] ?? '',
+        'landlordName' => $row['landlord_name'] ?? 'Rajesh Mehta',
+        'landlordPhone' => $row['landlord_phone'] ?? '+91 98230 11223',
+        'propertyType' => $row['property_type'] ?? 'Apartment',
+        'bedrooms' => (int)($row['bhk'] ?? 2),
+        'bathrooms' => (int)($row['bathrooms'] ?? 2),
+        'areaSqFt' => (float)($row['area_sqft'] ?? 1000.0),
+        'furnishing' => $row['furnishing'] ?? 'Semi-Furnished',
+        'parking' => $row['parking'] ?? 'Covered',
+        'amenities' => $row['amenities'] ?? 'Lift, Power Backup, 24x7 Security',
+        'isDemo' => (bool)($row['is_demo'] ?? 0)
     ];
 }, $rows);
+
+$totalPages = (int)ceil($totalRecords / $limit);
+$hasMore = $page < $totalPages;
 
 send_success('Properties retrieved.', [
     'properties' => $formatted,
@@ -105,7 +164,7 @@ send_success('Properties retrieved.', [
         'total' => $totalRecords,
         'page' => $page,
         'limit' => $limit,
-        'pages' => ceil($totalRecords / $limit)
+        'pages' => $totalPages,
+        'hasMore' => $hasMore
     ]
 ]);
-

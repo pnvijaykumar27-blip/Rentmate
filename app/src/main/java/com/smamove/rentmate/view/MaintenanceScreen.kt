@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -12,6 +13,8 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material.icons.outlined.VpnKey
+import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.AcUnit
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -41,7 +44,7 @@ fun MaintenanceScreen(
     val completedCount = requests.count { it.status.equals("Completed", ignoreCase = true) }
 
     Scaffold(
-        containerColor = Color.White,
+        containerColor = AppColors.Background,
         bottomBar = {
             AppBottomNavigation(
                 currentRoute = "maintenance",
@@ -62,7 +65,7 @@ fun MaintenanceScreen(
 
             Column(modifier = Modifier.padding(horizontal = 20.dp)) {
                 Text(
-                    text = "Maintenance Requests",
+                    text = "Maintenance",
                     fontSize = 28.sp,
                     fontWeight = FontWeight.Bold,
                     color = AppColors.TextPrimary
@@ -71,7 +74,7 @@ fun MaintenanceScreen(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = "Track repairs and service requests",
+                    text = "Track repairs and live service requests",
                     fontSize = 14.sp,
                     color = AppColors.TextSecondary
                 )
@@ -82,26 +85,37 @@ fun MaintenanceScreen(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
-                    color = Color(0xFFEFFDF5)
+                    color = AppColors.Secondary,
+                    border = BorderStroke(1.dp, AppColors.MintBorder)
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                            .padding(horizontal = 18.dp, vertical = 14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(10.dp)
+                                    .clip(CircleShape)
+                                    .background(if (openCount > 0) AppColors.Primary else AppColors.TextMuted)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "$openCount open request(s)",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = AppColors.TextPrimary
+                            )
+                        }
+
                         Text(
-                            text = "$openCount open request(s)",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = AppColors.TextPrimary
-                        )
-                        Text(
-                            text = "$completedCount completed",
+                            text = "$completedCount resolved",
                             fontSize = 13.sp,
-                            color = AppColors.PrimaryGreen,
-                            fontWeight = FontWeight.Medium
+                            color = AppColors.PrimaryDark,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
@@ -113,37 +127,53 @@ fun MaintenanceScreen(
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
-                        color = Color(0xFFF9FAFB),
-                        border = BorderStroke(1.dp, AppColors.BorderLight)
+                        color = AppColors.SurfaceLight,
+                        border = BorderStroke(1.dp, AppColors.CardBorder)
                     ) {
                         Column(
-                            modifier = Modifier.padding(28.dp),
+                            modifier = Modifier.padding(32.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Build,
-                                contentDescription = null,
-                                tint = AppColors.TextMuted,
-                                modifier = Modifier.size(36.dp)
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
+                            Box(
+                                modifier = Modifier
+                                    .size(54.dp)
+                                    .clip(CircleShape)
+                                    .background(AppColors.Secondary),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Build,
+                                    contentDescription = null,
+                                    tint = AppColors.Primary,
+                                    modifier = Modifier.size(28.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(12.dp))
                             Text(
-                                text = "No maintenance requests found.",
-                                fontSize = 14.sp,
+                                text = "No maintenance requests yet",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = AppColors.TextPrimary
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "Everything in your rental is working smoothly.",
+                                fontSize = 13.sp,
                                 color = AppColors.TextSecondary
                             )
                         }
                     }
                 } else {
                     requests.forEach { req ->
-                        Card(
+                        Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(bottom = 12.dp)
                                 .clickable { onRequestClick(req) },
                             shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color.White),
-                            border = BorderStroke(1.dp, AppColors.BorderLight)
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                            shadowElevation = 0.5.dp
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {
                                 Row(
@@ -157,19 +187,21 @@ fun MaintenanceScreen(
                                     ) {
                                         Box(
                                             modifier = Modifier
-                                                .size(40.dp)
-                                                .clip(RoundedCornerShape(10.dp))
-                                                .background(Color(0xFFEFFDF5)),
+                                                .size(42.dp)
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .background(AppColors.Secondary),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Icon(
                                                 imageVector = when {
                                                     req.category.contains("Plumb", true) -> Icons.Outlined.WaterDrop
                                                     req.category.contains("Lock", true) || req.category.contains("Door", true) -> Icons.Outlined.VpnKey
+                                                    req.category.contains("Elect", true) -> Icons.Outlined.Bolt
+                                                    req.category.contains("AC", true) || req.category.contains("Cool", true) -> Icons.Outlined.AcUnit
                                                     else -> Icons.Outlined.Build
                                                 },
                                                 contentDescription = null,
-                                                tint = AppColors.PrimaryGreen,
+                                                tint = AppColors.Primary,
                                                 modifier = Modifier.size(22.dp)
                                             )
                                         }
@@ -179,7 +211,7 @@ fun MaintenanceScreen(
                                         Column {
                                             Text(
                                                 text = req.title,
-                                                fontSize = 16.sp,
+                                                fontSize = 15.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = AppColors.TextPrimary
                                             )
@@ -195,23 +227,31 @@ fun MaintenanceScreen(
                                     StatusBadge(status = req.status)
                                 }
 
-                                Spacer(modifier = Modifier.height(12.dp))
+                                Spacer(modifier = Modifier.height(10.dp))
 
                                 Text(
                                     text = req.description,
                                     fontSize = 13.sp,
                                     color = AppColors.TextSecondary,
-                                    maxLines = 2
+                                    maxLines = 2,
+                                    lineHeight = 18.sp
                                 )
 
                                 if (req.note.isNotBlank()) {
                                     Spacer(modifier = Modifier.height(8.dp))
-                                    Text(
-                                        text = "Note: ${req.note}",
-                                        fontSize = 12.sp,
-                                        color = AppColors.PrimaryGreen,
-                                        fontWeight = FontWeight.Medium
-                                    )
+                                    Surface(
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = AppColors.Secondary,
+                                        border = BorderStroke(1.dp, AppColors.MintBorder)
+                                    ) {
+                                        Text(
+                                            text = "Note: ${req.note}",
+                                            fontSize = 11.sp,
+                                            color = AppColors.PrimaryDark,
+                                            fontWeight = FontWeight.Medium,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                        )
+                                    }
                                 }
 
                                 Spacer(modifier = Modifier.height(10.dp))

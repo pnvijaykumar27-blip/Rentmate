@@ -1,16 +1,23 @@
 package com.smamove.rentmate.viewmodel
 
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.smamove.rentmate.data.local.SettingsDataStore
 import com.smamove.rentmate.data.local.TokenManager
 import com.smamove.rentmate.data.remote.dto.*
 import com.smamove.rentmate.model.*
 import com.smamove.rentmate.repository.*
+import okhttp3.MultipartBody
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class AuthViewModel : ViewModel() {
     val currentUser: StateFlow<User> = AuthRepository.currentUser
+    val profileImageState: StateFlow<String> = AuthRepository.profileImageState
     val isLoading: StateFlow<Boolean> = AuthRepository.isLoading
     val errorMessage: StateFlow<String?> = AuthRepository.errorMessage
     val successMessage: StateFlow<String?> = AuthRepository.successMessage
@@ -29,6 +36,14 @@ class AuthViewModel : ViewModel() {
 
     suspend fun signUp(name: String, email: String, phone: String, role: UserRole, password: String): Result<User> {
         return AuthRepository.signUpAsync(name, email, phone, role, password)
+    }
+
+    suspend fun updateProfilePhotoFromUri(context: android.content.Context, uri: android.net.Uri?): Result<String> {
+        return AuthRepository.setLocalProfilePhoto(context, uri, currentUser.value.id)
+    }
+
+    suspend fun removeProfilePhoto(context: android.content.Context): Result<Boolean> {
+        return AuthRepository.removeProfilePhoto(context, currentUser.value.id)
     }
 
     suspend fun uploadProfilePhoto(part: okhttp3.MultipartBody.Part): Result<String> {
@@ -96,9 +111,59 @@ class DashboardViewModel : ViewModel() {
 class PropertyViewModel : ViewModel() {
     val propertiesList: List<Property> get() = PropertyRepository.properties
     val properties: StateFlow<List<Property>> = PropertyRepository.propertiesFlow
+    val isLoading: StateFlow<Boolean> = PropertyRepository.isLoadingFlow
+    val isPaginating: StateFlow<Boolean> = PropertyRepository.isPaginatingFlow
+    val hasMore: StateFlow<Boolean> = PropertyRepository.hasMoreFlow
 
-    fun refresh(city: String? = null) {
-        PropertyRepository.fetchProperties(city)
+    init {
+        refresh(force = false)
+    }
+
+    fun refresh(
+        city: String? = null,
+        location: String? = null,
+        search: String? = null,
+        propertyType: String? = null,
+        bhk: Int? = null,
+        minRent: Double? = null,
+        maxRent: Double? = null,
+        sort: String? = null,
+        force: Boolean = false
+    ) {
+        PropertyRepository.fetchProperties(
+            city = city,
+            location = location,
+            search = search,
+            propertyType = propertyType,
+            minRent = minRent,
+            maxRent = maxRent,
+            bhk = bhk,
+            sort = sort,
+            page = 1,
+            force = force
+        )
+    }
+
+    fun loadNextPage() {
+        PropertyRepository.loadNextPage()
+    }
+
+    fun toggleFavorite(propertyId: String) {
+        PropertyRepository.toggleFavorite(propertyId)
+    }
+
+    suspend fun deleteProperty(propertyId: String): Result<Boolean> {
+        return PropertyRepository.deleteProperty(propertyId)
+    }
+
+    suspend fun addProperty(
+        name: String,
+        address: String,
+        city: String,
+        rent: Double,
+        photoPart: MultipartBody.Part? = null
+    ): Result<Property> {
+        return PropertyRepository.createProperty(name, address, city, rent, photoPart)
     }
 }
 
@@ -140,8 +205,14 @@ class MaintenanceViewModel : ViewModel() {
         MaintenanceRepository.fetchRequests()
     }
 
-    suspend fun submitNewRequest(title: String, category: String, description: String, priority: String): Result<MaintenanceRequest> {
-        return MaintenanceRepository.submitRequest(title, category, description, priority)
+    suspend fun submitNewRequest(
+        title: String,
+        category: String,
+        description: String,
+        priority: String,
+        photoPart: MultipartBody.Part? = null
+    ): Result<MaintenanceRequest> {
+        return MaintenanceRepository.submitRequest(title, category, description, priority, photoPart)
     }
 
     suspend fun advanceStatus(code: String, nextStatus: String, note: String): Result<Boolean> {
@@ -169,6 +240,18 @@ class ChatViewModel : ViewModel() {
 
 class ProfileViewModel : ViewModel() {
     val currentUser: StateFlow<User> = AuthRepository.currentUser
+    val profileImageState: StateFlow<String> = AuthRepository.profileImageState
+    val isLoading: StateFlow<Boolean> = AuthRepository.isLoading
+    val errorMessage: StateFlow<String?> = AuthRepository.errorMessage
+    val successMessage: StateFlow<String?> = AuthRepository.successMessage
+
+    suspend fun updateProfilePhotoFromUri(context: android.content.Context, uri: android.net.Uri?): Result<String> {
+        return AuthRepository.setLocalProfilePhoto(context, uri, currentUser.value.id)
+    }
+
+    suspend fun removeProfilePhoto(context: android.content.Context): Result<Boolean> {
+        return AuthRepository.removeProfilePhoto(context, currentUser.value.id)
+    }
 
     fun refreshProfile() {
         viewModelScope.launch {
@@ -239,5 +322,22 @@ class RentalPredictionViewModel : ViewModel() {
         bedrooms: Int? = null
     ) {
         RentalPredictionRepository.fetchRecommendations(propertyId, city, propertyType, maxRent, bedrooms)
+    }
+}
+
+class ThemeViewModel(application: Application) : AndroidViewModel(application) {
+    private val settingsDataStore = SettingsDataStore.getInstance(application)
+
+    val isDarkMode: StateFlow<Boolean> = settingsDataStore.isDarkMode
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = false
+        )
+
+    fun toggleDarkMode(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsDataStore.setDarkMode(enabled)
+        }
     }
 }

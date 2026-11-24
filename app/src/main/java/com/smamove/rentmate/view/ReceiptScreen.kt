@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -39,12 +40,12 @@ fun ReceiptScreen(
     onNavigate: (String) -> Unit
 ) {
     val context = LocalContext.current
-    var selectedTab by remember { mutableStateOf("Receipt") } // "Receipt" or "History"
+    var selectedTab by remember { mutableStateOf("Receipt") }
 
     val paidPayments = payments.filter { it.status.equals("Paid", ignoreCase = true) }
 
     Scaffold(
-        containerColor = Color.White,
+        containerColor = AppColors.Background,
         bottomBar = {
             AppBottomNavigation(
                 currentRoute = "payments",
@@ -84,25 +85,47 @@ fun ReceiptScreen(
                 // Tab Selector
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFFF3F4F6),
+                    color = AppColors.SurfaceLight,
+                    border = BorderStroke(1.dp, AppColors.CardBorder),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
                         modifier = Modifier.padding(4.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        TabButton(
-                            text = "Current Receipt",
-                            isSelected = selectedTab == "Receipt",
-                            modifier = Modifier.weight(1f),
-                            onClick = { selectedTab = "Receipt" }
-                        )
-                        TabButton(
-                            text = "Payment History (${paidPayments.size})",
-                            isSelected = selectedTab == "History",
-                            modifier = Modifier.weight(1f),
-                            onClick = { selectedTab = "History" }
-                        )
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (selectedTab == "Receipt") AppColors.Primary else Color.Transparent)
+                                .clickable { selectedTab = "Receipt" }
+                                .padding(vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "Current Receipt",
+                                fontSize = 13.sp,
+                                fontWeight = if (selectedTab == "Receipt") FontWeight.Bold else FontWeight.Medium,
+                                color = if (selectedTab == "Receipt") MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (selectedTab == "History") AppColors.Primary else Color.Transparent)
+                                .clickable { selectedTab = "History" }
+                                .padding(vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "Payment History (${paidPayments.size})",
+                                fontSize = 13.sp,
+                                fontWeight = if (selectedTab == "History") FontWeight.Bold else FontWeight.Medium,
+                                color = if (selectedTab == "History") MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
 
@@ -114,8 +137,8 @@ fun ReceiptScreen(
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(16.dp),
-                            color = Color(0xFFF9FAFB),
-                            border = BorderStroke(1.dp, AppColors.BorderLight)
+                            color = AppColors.SurfaceLight,
+                            border = BorderStroke(1.dp, AppColors.CardBorder)
                         ) {
                             Column(
                                 modifier = Modifier.padding(32.dp),
@@ -130,43 +153,104 @@ fun ReceiptScreen(
                                 Spacer(modifier = Modifier.height(12.dp))
                                 Text(
                                     text = "No Payment History Yet",
-                                    fontSize = 16.sp,
+                                    fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = AppColors.TextPrimary
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "Payments made through the app will show their transaction history and downloadable PDF receipts here.",
+                                    text = "Payments made through the app will show their transaction history here.",
                                     fontSize = 13.sp,
-                                    color = AppColors.TextSecondary,
-                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                    color = AppColors.TextSecondary
                                 )
                             }
                         }
                     } else {
-                        Text(
-                            text = "Previous Verified Payments",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = AppColors.TextPrimary
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        paidPayments.forEach { pmt ->
+                        paidPayments.forEach { p ->
                             Surface(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(vertical = 5.dp)
+                                    .padding(bottom = 12.dp)
                                     .clickable {
-                                        onSelectPayment(pmt.id)
+                                        onSelectPayment(p.id)
                                         selectedTab = "Receipt"
                                     },
-                                shape = RoundedCornerShape(14.dp),
-                                color = Color.White,
-                                border = BorderStroke(1.dp, AppColors.BorderLight)
+                                shape = RoundedCornerShape(16.dp),
+                                color = MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                shadowElevation = 0.5.dp
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(14.dp),
+                                    modifier = Modifier.padding(16.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = p.tenantName.ifBlank { "Rent Payment" },
+                                            fontSize = 15.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = AppColors.TextPrimary
+                                        )
+                                        Spacer(modifier = Modifier.height(2.dp))
+                                        Text(
+                                            text = "${p.propertyDetails} · ${p.dateOrDue}",
+                                            fontSize = 12.sp,
+                                            color = AppColors.TextSecondary
+                                        )
+                                    }
+
+                                    Column(horizontalAlignment = Alignment.End) {
+                                        Text(
+                                            text = p.amount,
+                                            fontSize = 16.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = AppColors.PrimaryDark
+                                        )
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        StatusBadge(status = p.status)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    // Current Digital Receipt View
+                    if (receipt == null) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            color = AppColors.SurfaceLight,
+                            border = BorderStroke(1.dp, AppColors.CardBorder)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(32.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                CircularProgressIndicator(
+                                    color = AppColors.Primary,
+                                    modifier = Modifier.size(32.dp)
+                                )
+                                Spacer(modifier = Modifier.height(14.dp))
+                                Text(
+                                    text = "Loading receipt...",
+                                    fontSize = 14.sp,
+                                    color = AppColors.TextSecondary
+                                )
+                            }
+                        }
+                    } else {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(20.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                            shadowElevation = 1.dp
+                        ) {
+                            Column(modifier = Modifier.padding(20.dp)) {
+                                // Header: RentMate AI Verified Receipt
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
@@ -175,181 +259,96 @@ fun ReceiptScreen(
                                             modifier = Modifier
                                                 .size(38.dp)
                                                 .clip(RoundedCornerShape(10.dp))
-                                                .background(Color(0xFFEFFDF5)),
+                                                .background(AppColors.Secondary),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Outlined.Receipt,
+                                                imageVector = Icons.Outlined.ReceiptLong,
                                                 contentDescription = null,
-                                                tint = AppColors.PrimaryGreen,
+                                                tint = AppColors.Primary,
                                                 modifier = Modifier.size(20.dp)
                                             )
                                         }
-                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Spacer(modifier = Modifier.width(10.dp))
                                         Column {
                                             Text(
-                                                text = pmt.propertyDetails.ifBlank { "Rental Rent" },
-                                                fontSize = 14.sp,
+                                                text = "RentMate AI",
+                                                fontSize = 16.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = AppColors.TextPrimary
                                             )
                                             Text(
-                                                text = pmt.dateOrDue,
-                                                fontSize = 12.sp,
+                                                text = "Official e-Receipt",
+                                                fontSize = 11.sp,
                                                 color = AppColors.TextSecondary
                                             )
                                         }
                                     }
 
-                                    Column(horizontalAlignment = Alignment.End) {
-                                        Text(
-                                            text = pmt.amount,
-                                            fontSize = 15.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = AppColors.TextPrimary
-                                        )
-                                        Spacer(modifier = Modifier.height(2.dp))
-                                        StatusBadge(status = pmt.status)
-                                    }
+                                    StatusBadge(status = "Paid")
                                 }
-                            }
-                        }
-                    }
-                } else {
-                    // Active Receipt Details View
-                    if (receipt == null) {
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
-                            color = Color(0xFFF9FAFB),
-                            border = BorderStroke(1.dp, AppColors.BorderLight)
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(32.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Receipt,
-                                    contentDescription = null,
-                                    tint = AppColors.TextMuted,
-                                    modifier = Modifier.size(40.dp)
-                                )
-                                Spacer(modifier = Modifier.height(12.dp))
-                                Text(
-                                    text = "No Active Receipt",
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = AppColors.TextPrimary
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = "Select a completed payment from history or pay rent to generate a digital PDF receipt.",
-                                    fontSize = 13.sp,
-                                    color = AppColors.TextSecondary,
-                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                                )
-                            }
-                        }
-                    } else {
-                        // Official Receipt Card
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(20.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color.White),
-                            border = BorderStroke(1.dp, AppColors.BorderLight)
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(20.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(Color(0xFFEFFDF5)),
-                                    contentAlignment = Alignment.Center
+
+                                Spacer(modifier = Modifier.height(16.dp))
+                                HorizontalDivider(color = AppColors.CardBorder)
+                                Spacer(modifier = Modifier.height(16.dp))
+
+                                // Main Amount Paid
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.CheckCircle,
-                                        contentDescription = null,
-                                        tint = AppColors.PrimaryGreen,
-                                        modifier = Modifier.size(28.dp)
+                                    Text(
+                                        text = "Amount Paid",
+                                        fontSize = 12.sp,
+                                        color = AppColors.TextSecondary
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = receipt.amount,
+                                        fontSize = 32.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = AppColors.PrimaryDark
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = "Receipt #${receipt.receiptNumber}",
+                                        fontSize = 12.sp,
+                                        color = AppColors.TextMuted,
+                                        fontWeight = FontWeight.Medium
                                     )
                                 }
 
-                                Spacer(modifier = Modifier.height(8.dp))
-
-                                Text(
-                                    text = "Total Amount Paid",
-                                    fontSize = 13.sp,
-                                    color = AppColors.TextSecondary
-                                )
-
-                                Spacer(modifier = Modifier.height(2.dp))
-
-                                Text(
-                                    text = receipt.amount.ifBlank { "₹0" },
-                                    fontSize = 32.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = AppColors.TextPrimary
-                                )
-
-                                Spacer(modifier = Modifier.height(8.dp))
-
-                                StatusBadge(status = "Paid")
-
                                 Spacer(modifier = Modifier.height(18.dp))
-                                HorizontalDivider(color = AppColors.BorderLight)
+                                HorizontalDivider(color = AppColors.CardBorder)
                                 Spacer(modifier = Modifier.height(18.dp))
 
-                                ReceiptItemRow(label = "Receipt Number", value = receipt.receiptNumber)
-                                Spacer(modifier = Modifier.height(12.dp))
-                                ReceiptItemRow(label = "Rental Property", value = receipt.propertyDetails.ifBlank { "Rental Residence" })
-                                Spacer(modifier = Modifier.height(12.dp))
-                                ReceiptItemRow(label = "Tenant Name", value = receipt.tenantName)
-                                Spacer(modifier = Modifier.height(12.dp))
-                                ReceiptItemRow(label = "Landlord Name", value = receipt.landlordName.ifBlank { "Landlord" })
-                                Spacer(modifier = Modifier.height(12.dp))
-                                ReceiptItemRow(label = "Payment Gateway", value = receipt.paymentMethod.ifBlank { "UPI" })
-                                Spacer(modifier = Modifier.height(12.dp))
-                                ReceiptItemRow(label = "Transaction ID", value = receipt.transactionId.ifBlank { "TXN-VERIFIED" })
-                                Spacer(modifier = Modifier.height(12.dp))
-                                ReceiptItemRow(label = "Payment Date", value = receipt.issueDate)
+                                DetailRow(label = "Tenant Name", value = receipt.tenantName)
+                                Spacer(modifier = Modifier.height(10.dp))
+                                DetailRow(label = "Property Details", value = receipt.propertyDetails)
+                                Spacer(modifier = Modifier.height(10.dp))
+                                DetailRow(label = "Transaction ID", value = receipt.transactionId)
+                                Spacer(modifier = Modifier.height(10.dp))
+                                DetailRow(label = "Payment Period / Notes", value = receipt.notes.ifBlank { "Monthly Rent" })
+                                Spacer(modifier = Modifier.height(10.dp))
+                                DetailRow(label = "Payment Date", value = receipt.issueDate)
+                                Spacer(modifier = Modifier.height(10.dp))
+                                DetailRow(label = "Payment Method", value = receipt.paymentMethod)
+                                Spacer(modifier = Modifier.height(10.dp))
+                                DetailRow(label = "Landlord", value = receipt.landlordName)
 
-                                Spacer(modifier = Modifier.height(18.dp))
-                                HorizontalDivider(color = AppColors.BorderLight)
-                                Spacer(modifier = Modifier.height(14.dp))
+                                Spacer(modifier = Modifier.height(20.dp))
 
-                                Text(
-                                    text = if (receipt.notes.isNotBlank()) receipt.notes else "Digitally verified and recorded in MySQL database.",
-                                    fontSize = 12.sp,
-                                    color = AppColors.TextSecondary,
-                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                AppButton(
+                                    text = "Download PDF Receipt",
+                                    icon = Icons.Outlined.FileDownload,
+                                    onClick = {
+                                        PdfReceiptGenerator.generateAndOpenReceiptPdf(context, receipt)
+                                    }
                                 )
                             }
                         }
-
-                        Spacer(modifier = Modifier.height(20.dp))
-
-                        // Real PDF Download Button
-                        AppButton(
-                            text = "Download Receipt (PDF)",
-                            icon = Icons.Outlined.FileDownload,
-                            onClick = {
-                                PdfReceiptGenerator.generateAndOpenReceiptPdf(context, receipt)
-                            }
-                        )
                     }
                 }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Text(
-                    text = "Official digital rent receipt. Stored securely in database.",
-                    fontSize = 12.sp,
-                    color = AppColors.TextMuted,
-                    modifier = Modifier.align(Alignment.CenterHorizontally)
-                )
 
                 Spacer(modifier = Modifier.height(24.dp))
             }
@@ -358,35 +357,11 @@ fun ReceiptScreen(
 }
 
 @Composable
-private fun TabButton(
-    text: String,
-    isSelected: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier.height(38.dp),
-        shape = RoundedCornerShape(10.dp),
-        color = if (isSelected) Color.White else Color.Transparent,
-        shadowElevation = if (isSelected) 1.dp else 0.dp
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(
-                text = text,
-                fontSize = 13.sp,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                color = if (isSelected) AppColors.PrimaryGreen else AppColors.TextSecondary
-            )
-        }
-    }
-}
-
-@Composable
-private fun ReceiptItemRow(label: String, value: String) {
+private fun DetailRow(label: String, value: String) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = label,
@@ -394,7 +369,7 @@ private fun ReceiptItemRow(label: String, value: String) {
             color = AppColors.TextSecondary
         )
         Text(
-            text = value,
+            text = value.ifBlank { "—" },
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
             color = AppColors.TextPrimary

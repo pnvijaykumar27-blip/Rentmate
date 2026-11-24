@@ -1,5 +1,6 @@
 package com.smamove.rentmate.data.remote
 
+import android.os.Build
 import android.util.Log
 import com.smamove.rentmate.data.local.TokenManager
 import okhttp3.Interceptor
@@ -12,15 +13,37 @@ import java.util.concurrent.TimeUnit
 object ApiClient {
     private const val TAG = "ApiClient"
 
-    // Default base URL for real Android device connecting over Wi-Fi to laptop IPv4 address
-    const val DEFAULT_BASE_URL = "http://172.23.54.51:8000/api/"
+    // Default base URLs
+    const val EMULATOR_BASE_URL = "http://10.0.2.2:8000/api/"
+    const val DEVICE_BASE_URL = "http://172.23.54.51:8000/api/"
+    const val DEFAULT_BASE_URL = DEVICE_BASE_URL
 
-    private var currentBaseUrl: String = DEFAULT_BASE_URL
+    private var currentBaseUrl: String? = null
     private var retrofitInstance: Retrofit? = null
     private var apiServiceInstance: ApiService? = null
 
+    private fun isEmulator(): Boolean {
+        return (Build.FINGERPRINT.startsWith("generic")
+                || Build.FINGERPRINT.startsWith("unknown")
+                || Build.MODEL.contains("google_sdk")
+                || Build.MODEL.contains("Emulator")
+                || Build.MODEL.contains("Android SDK built for x86")
+                || Build.MANUFACTURER.contains("Genymotion")
+                || (Build.BRAND.startsWith("generic") && Build.DEVICE.startsWith("generic"))
+                || "google_sdk" == Build.PRODUCT)
+    }
+
     fun getBaseUrl(): String {
-        return TokenManager.getCustomBaseUrl() ?: currentBaseUrl
+        val custom = TokenManager.getCustomBaseUrl()
+        if (!custom.isNullOrBlank()) {
+            return custom
+        }
+        if (currentBaseUrl != null) {
+            return currentBaseUrl!!
+        }
+        val defaultUrl = if (isEmulator()) EMULATOR_BASE_URL else DEVICE_BASE_URL
+        currentBaseUrl = defaultUrl
+        return defaultUrl
     }
 
     fun setBaseUrl(newUrl: String) {
@@ -73,7 +96,7 @@ object ApiClient {
             .writeTimeout(20, TimeUnit.SECONDS)
             .retryOnConnectionFailure(true)
             .build()
-    }
+        }
 
     val apiService: ApiService
         get() {
@@ -91,4 +114,3 @@ object ApiClient {
             return apiServiceInstance!!
         }
 }
-

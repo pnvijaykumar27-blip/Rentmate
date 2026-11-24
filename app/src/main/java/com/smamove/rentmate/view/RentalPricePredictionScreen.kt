@@ -1,4 +1,4 @@
-﻿package com.smamove.rentmate.view
+package com.smamove.rentmate.view
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -36,14 +36,9 @@ import com.smamove.rentmate.data.remote.dto.PredictionHistoryItemDto
 import com.smamove.rentmate.data.remote.dto.RentPredictionRequest
 import com.smamove.rentmate.data.remote.dto.RentalPredictionData
 import com.smamove.rentmate.utils.AppColors
+import com.smamove.rentmate.utils.LocationHelper
 import com.smamove.rentmate.viewmodel.RentalPredictionViewModel
 import kotlinx.coroutines.launch
-
-private val ThemeGreen = Color(0xFF16A34A)
-private val ThemeGreenDark = Color(0xFF15803D)
-private val ThemeGreenLight = Color(0xFFDCFCE7)
-private val ThemeGreenBg = Color(0xFFF0FDF4)
-private val ThemeGreenBorder = Color(0xFF86EFAC)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -121,16 +116,23 @@ fun RentalPricePredictionScreen(
     }
 
     Scaffold(
-        containerColor = Color.White,
+        containerColor = AppColors.Background,
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        text = "AI Rental Price Prediction",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = AppColors.TextPrimary
-                    )
+                    Column {
+                        Text(
+                            text = "AI Rent Prediction",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = AppColors.TextPrimary
+                        )
+                        Text(
+                            text = "Smart Valuation with Random Forest",
+                            fontSize = 12.sp,
+                            color = AppColors.TextSecondary
+                        )
+                    }
                 },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
@@ -145,7 +147,7 @@ fun RentalPricePredictionScreen(
                     RfAiIconButton(modifier = Modifier.padding(end = 8.dp))
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.White
+                    containerColor = AppColors.Background
                 )
             )
         }
@@ -160,9 +162,9 @@ fun RentalPricePredictionScreen(
             // Intelligent Valuation Hero Card
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = ThemeGreenBg,
-                border = BorderStroke(1.dp, ThemeGreenBorder)
+                shape = RoundedCornerShape(18.dp),
+                color = AppColors.Secondary,
+                border = BorderStroke(1.dp, AppColors.MintBorder)
             ) {
                 Row(
                     modifier = Modifier.padding(16.dp),
@@ -170,9 +172,9 @@ fun RentalPricePredictionScreen(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(44.dp)
+                            .size(46.dp)
                             .clip(CircleShape)
-                            .background(ThemeGreen),
+                            .background(AppColors.Primary),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -205,7 +207,7 @@ fun RentalPricePredictionScreen(
             // 1. City Selection
             SectionLabel(title = "City")
             Spacer(modifier = Modifier.height(8.dp))
-            val cities = listOf("Pune", "Mumbai", "Bangalore", "Delhi", "Hyderabad", "Chennai", "Kolkata")
+            val cities = listOf("Chennai", "Pune", "Mumbai", "Bangalore", "Delhi", "Hyderabad", "Kolkata")
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -214,22 +216,27 @@ fun RentalPricePredictionScreen(
                     val isSelected = selectedCity.equals(city, ignoreCase = true)
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (isSelected) ThemeGreen else Color(0xFFF9FAFB))
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (isSelected) AppColors.Primary else AppColors.SurfaceLight)
                             .border(
                                 width = 1.dp,
-                                color = if (isSelected) ThemeGreen else Color(0xFFE5E7EB),
-                                shape = RoundedCornerShape(10.dp)
+                                color = if (isSelected) AppColors.Primary else AppColors.CardBorder,
+                                shape = RoundedCornerShape(12.dp)
                             )
-                            .clickable { selectedCity = city }
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                            .clickable {
+                                selectedCity = city
+                                if (city.equals("Chennai", ignoreCase = true) && !LocationHelper.CHENNAI_LOCATION_NAMES.contains(locality)) {
+                                    locality = "Poonamallee"
+                                }
+                            }
+                            .padding(horizontal = 16.dp, vertical = 9.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = city,
                             fontSize = 13.sp,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (isSelected) Color.White else AppColors.TextPrimary
+                            color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -237,31 +244,204 @@ fun RentalPricePredictionScreen(
 
             Spacer(modifier = Modifier.height(18.dp))
 
-            // 2. Locality Input
-            SectionLabel(title = "Locality / Neighborhood")
-            Spacer(modifier = Modifier.height(8.dp))
-            OutlinedTextField(
-                value = locality,
-                onValueChange = { locality = it },
-                placeholder = { Text("e.g. Baner, Wakad, Indiranagar, Andheri West", fontSize = 13.sp) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = ThemeGreen,
-                    unfocusedBorderColor = Color(0xFFE5E7EB),
-                    focusedContainerColor = Color(0xFFF9FAFB),
-                    unfocusedContainerColor = Color(0xFFF9FAFB)
-                ),
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Outlined.LocationOn,
-                        contentDescription = null,
-                        tint = ThemeGreen,
-                        modifier = Modifier.size(20.dp)
-                    )
+            // 2. Locality Input with Predefined Chennai Hubs & Autocomplete
+            var localityDropdownExpanded by remember { mutableStateOf(false) }
+            val localitySuggestions = remember(locality) {
+                if (locality.isNotBlank() && locality.length >= 1) {
+                    LocationHelper.filterLocations(locality).take(4)
+                } else {
+                    emptyList()
                 }
-            )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SectionLabel(title = "Locality / Neighborhood")
+                Text(
+                    text = "5 Chennai Hubs",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = AppColors.Primary
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Quick Chennai Locality Chips
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                items(LocationHelper.CHENNAI_LOCATION_NAMES) { chennaiLoc ->
+                    val isLocActive = locality.equals(chennaiLoc, ignoreCase = true)
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (isLocActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(
+                            1.dp,
+                            if (isLocActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                        ),
+                        modifier = Modifier.clickable {
+                            locality = chennaiLoc
+                            selectedCity = "Chennai"
+                        }
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.LocationOn,
+                                contentDescription = null,
+                                tint = if (isLocActive) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = chennaiLoc,
+                                fontSize = 12.sp,
+                                fontWeight = if (isLocActive) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isLocActive) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Box(modifier = Modifier.fillMaxWidth()) {
+                OutlinedTextField(
+                    value = locality,
+                    onValueChange = { locality = it },
+                    placeholder = { Text("e.g. Poonamallee, T. Nagar, Anna Nagar, West Tambaram, Tambaram", fontSize = 13.sp, color = AppColors.TextMuted) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = AppColors.Primary,
+                        unfocusedBorderColor = AppColors.CardBorder,
+                        focusedContainerColor = AppColors.SurfaceLight,
+                        unfocusedContainerColor = AppColors.SurfaceLight
+                    ),
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Outlined.LocationOn,
+                            contentDescription = null,
+                            tint = AppColors.Primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    },
+                    trailingIcon = {
+                        IconButton(onClick = { localityDropdownExpanded = !localityDropdownExpanded }) {
+                            Icon(
+                                imageVector = Icons.Outlined.KeyboardArrowDown,
+                                contentDescription = "Select Location",
+                                tint = AppColors.Primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                )
+
+                DropdownMenu(
+                    expanded = localityDropdownExpanded,
+                    onDismissRequest = { localityDropdownExpanded = false },
+                    modifier = Modifier.background(MaterialTheme.colorScheme.surface)
+                ) {
+                    Text(
+                        text = "Chennai Predefined Locations",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                    LocationHelper.CHENNAI_PREDEFINED_LOCATIONS.forEach { loc ->
+                        DropdownMenuItem(
+                            text = { Text("${loc.locality} (${loc.city})", fontWeight = FontWeight.Medium) },
+                            onClick = {
+                                locality = loc.locality
+                                selectedCity = "Chennai"
+                                localityDropdownExpanded = false
+                            },
+                            leadingIcon = {
+                                Icon(Icons.Outlined.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                            }
+                        )
+                    }
+                    HorizontalDivider()
+                    Text(
+                        text = "Other Metros",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                    LocationHelper.OTHER_PREDEFINED_LOCATIONS.forEach { loc ->
+                        DropdownMenuItem(
+                            text = { Text("${loc.locality} (${loc.city})") },
+                            onClick = {
+                                locality = loc.locality
+                                selectedCity = loc.city
+                                localityDropdownExpanded = false
+                            },
+                            leadingIcon = {
+                                Icon(Icons.Outlined.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                            }
+                        )
+                    }
+                }
+            }
+
+            // Autocomplete suggestions box below Locality field
+            if (localitySuggestions.isNotEmpty() && !localityDropdownExpanded) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                    shadowElevation = 2.dp
+                ) {
+                    Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                        localitySuggestions.forEach { sugg ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        locality = sugg.locality
+                                        selectedCity = sugg.city
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.LocationOn,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = sugg.locality,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = "· ${sugg.city}, ${sugg.state}",
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            }
 
             Spacer(modifier = Modifier.height(18.dp))
 
@@ -279,14 +459,14 @@ fun RentalPricePredictionScreen(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
-                            .background(if (isSelected) ThemeGreen else Color(0xFFF9FAFB))
+                            .background(if (isSelected) AppColors.Primary else AppColors.SurfaceLight)
                             .border(
                                 width = 1.dp,
-                                color = if (isSelected) ThemeGreen else Color(0xFFE5E7EB),
+                                color = if (isSelected) AppColors.Primary else AppColors.CardBorder,
                                 shape = RoundedCornerShape(12.dp)
                             )
                             .clickable { selectedPropertyType = propType }
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                            .padding(horizontal = 14.dp, vertical = 9.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -303,7 +483,7 @@ fun RentalPricePredictionScreen(
                                 text = propType,
                                 fontSize = 13.sp,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) Color.White else AppColors.TextPrimary
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -331,12 +511,12 @@ fun RentalPricePredictionScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(44.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(if (isSelected) ThemeGreen else Color(0xFFF9FAFB))
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(if (isSelected) AppColors.Primary else AppColors.SurfaceLight)
                                     .border(
                                         width = 1.dp,
-                                        color = if (isSelected) ThemeGreen else Color(0xFFE5E7EB),
-                                        shape = RoundedCornerShape(10.dp)
+                                        color = if (isSelected) AppColors.Primary else AppColors.CardBorder,
+                                        shape = RoundedCornerShape(12.dp)
                                     )
                                     .clickable { selectedBhk = bhk },
                                 contentAlignment = Alignment.Center
@@ -345,7 +525,7 @@ fun RentalPricePredictionScreen(
                                     text = "$bhk",
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 15.sp,
-                                    color = if (isSelected) Color.White else AppColors.TextPrimary
+                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                                 )
                             }
                         }
@@ -366,12 +546,12 @@ fun RentalPricePredictionScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(44.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(if (isSelected) ThemeGreen else Color(0xFFF9FAFB))
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(if (isSelected) AppColors.Primary else AppColors.SurfaceLight)
                                     .border(
                                         width = 1.dp,
-                                        color = if (isSelected) ThemeGreen else Color(0xFFE5E7EB),
-                                        shape = RoundedCornerShape(10.dp)
+                                        color = if (isSelected) AppColors.Primary else AppColors.CardBorder,
+                                        shape = RoundedCornerShape(12.dp)
                                     )
                                     .clickable { selectedBathrooms = baths },
                                 contentAlignment = Alignment.Center
@@ -380,7 +560,7 @@ fun RentalPricePredictionScreen(
                                     text = "$baths",
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 15.sp,
-                                    color = if (isSelected) Color.White else AppColors.TextPrimary
+                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                                 )
                             }
                         }
@@ -413,12 +593,12 @@ fun RentalPricePredictionScreen(
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(14.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = ThemeGreen,
-                            unfocusedBorderColor = Color(0xFFE5E7EB),
-                            focusedContainerColor = Color(0xFFF9FAFB),
-                            unfocusedContainerColor = Color(0xFFF9FAFB)
+                            focusedBorderColor = AppColors.Primary,
+                            unfocusedBorderColor = AppColors.CardBorder,
+                            focusedContainerColor = AppColors.SurfaceLight,
+                            unfocusedContainerColor = AppColors.SurfaceLight
                         )
                     )
                 }
@@ -441,12 +621,12 @@ fun RentalPricePredictionScreen(
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(14.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = ThemeGreen,
-                            unfocusedBorderColor = Color(0xFFE5E7EB),
-                            focusedContainerColor = Color(0xFFF9FAFB),
-                            unfocusedContainerColor = Color(0xFFF9FAFB)
+                            focusedBorderColor = AppColors.Primary,
+                            unfocusedBorderColor = AppColors.CardBorder,
+                            focusedContainerColor = AppColors.SurfaceLight,
+                            unfocusedContainerColor = AppColors.SurfaceLight
                         )
                     )
                 }
@@ -468,12 +648,12 @@ fun RentalPricePredictionScreen(
                         modifier = Modifier
                             .weight(1f)
                             .height(44.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (isSelected) ThemeGreen else Color(0xFFF9FAFB))
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (isSelected) AppColors.Primary else AppColors.SurfaceLight)
                             .border(
                                 width = 1.dp,
-                                color = if (isSelected) ThemeGreen else Color(0xFFE5E7EB),
-                                shape = RoundedCornerShape(10.dp)
+                                color = if (isSelected) AppColors.Primary else AppColors.CardBorder,
+                                shape = RoundedCornerShape(12.dp)
                             )
                             .clickable { selectedFurnishing = opt },
                         contentAlignment = Alignment.Center
@@ -482,7 +662,7 @@ fun RentalPricePredictionScreen(
                             text = opt,
                             fontSize = 12.sp,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (isSelected) Color.White else AppColors.TextPrimary
+                            color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -504,12 +684,12 @@ fun RentalPricePredictionScreen(
                         modifier = Modifier
                             .weight(1f)
                             .height(44.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (isSelected) ThemeGreen else Color(0xFFF9FAFB))
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (isSelected) AppColors.Primary else AppColors.SurfaceLight)
                             .border(
                                 width = 1.dp,
-                                color = if (isSelected) ThemeGreen else Color(0xFFE5E7EB),
-                                shape = RoundedCornerShape(10.dp)
+                                color = if (isSelected) AppColors.Primary else AppColors.CardBorder,
+                                shape = RoundedCornerShape(12.dp)
                             )
                             .clickable { selectedParking = opt },
                         contentAlignment = Alignment.Center
@@ -518,7 +698,7 @@ fun RentalPricePredictionScreen(
                             text = opt,
                             fontSize = 13.sp,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (isSelected) Color.White else AppColors.TextPrimary
+                            color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -539,10 +719,10 @@ fun RentalPricePredictionScreen(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(20.dp))
-                            .background(if (isSelected) ThemeGreen else Color(0xFFF9FAFB))
+                            .background(if (isSelected) AppColors.Primary else AppColors.SurfaceLight)
                             .border(
                                 width = 1.dp,
-                                color = if (isSelected) ThemeGreen else Color(0xFFE5E7EB),
+                                color = if (isSelected) AppColors.Primary else AppColors.CardBorder,
                                 shape = RoundedCornerShape(20.dp)
                             )
                             .clickable {
@@ -569,14 +749,14 @@ fun RentalPricePredictionScreen(
                                 text = amenity,
                                 fontSize = 12.sp,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) Color.White else AppColors.TextPrimary
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
                 }
             }
 
-            // Local Validation Error Banner (Red)
+            // Local Validation Error Banner
             if (localValidationError != null) {
                 Spacer(modifier = Modifier.height(16.dp))
                 PredictionErrorAlert(
@@ -587,7 +767,7 @@ fun RentalPricePredictionScreen(
                 )
             }
 
-            // Backend API Error Card (Red)
+            // Backend API Error Card
             if (errorMessage != null) {
                 Spacer(modifier = Modifier.height(16.dp))
                 val isAuth = errorMessage?.contains("401", ignoreCase = true) == true ||
@@ -604,26 +784,26 @@ fun RentalPricePredictionScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Full-Width Green Button: Predict Monthly Rent with Sparkle Icon
+            // Full-Width Green Button: Predict Monthly Rent
             Button(
                 onClick = { executePrediction() },
                 enabled = !isLoading,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(54.dp),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = ThemeGreen,
-                    contentColor = Color.White,
-                    disabledContainerColor = Color(0xFF86EFAC),
-                    disabledContentColor = Color.White
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
+                    disabledContentColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
                 ),
                 elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp, pressedElevation = 4.dp)
             ) {
                 if (isLoading) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(22.dp),
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onPrimary,
                         strokeWidth = 2.5.dp
                     )
                     Spacer(modifier = Modifier.width(10.dp))
@@ -711,9 +891,9 @@ private fun PredictionResultCard(result: RentalPredictionData) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        color = ThemeGreenBg,
-        border = BorderStroke(1.5.dp, ThemeGreenBorder),
-        shadowElevation = 2.dp
+        color = AppColors.Secondary,
+        border = BorderStroke(1.5.dp, AppColors.MintBorder),
+        shadowElevation = 1.dp
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             // Header Row: Badge & Model Version
@@ -724,7 +904,7 @@ private fun PredictionResultCard(result: RentalPredictionData) {
             ) {
                 Surface(
                     shape = RoundedCornerShape(20.dp),
-                    color = ThemeGreen
+                    color = AppColors.Primary
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -766,9 +946,9 @@ private fun PredictionResultCard(result: RentalPredictionData) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
                     text = result.predictedRent,
-                    fontSize = 34.sp,
+                    fontSize = 32.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = ThemeGreenDark
+                    color = AppColors.PrimaryDark
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
@@ -783,9 +963,9 @@ private fun PredictionResultCard(result: RentalPredictionData) {
 
             // Rent Range & Confidence Metric
             Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = Color.White,
-                border = BorderStroke(1.dp, Color(0xFFBBF7D0)),
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -814,10 +994,10 @@ private fun PredictionResultCard(result: RentalPredictionData) {
                             color = AppColors.TextSecondary
                         )
                         Text(
-                            text = result.confidence.ifBlank { "High (94%+ fit)" },
+                            text = result.confidence.ifBlank { "High (85.02% R²)" },
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = ThemeGreenDark
+                            color = AppColors.PrimaryDark
                         )
                     }
                 }
@@ -843,11 +1023,11 @@ private fun PredictionResultCard(result: RentalPredictionData) {
 
             // Disclaimer Note
             Spacer(modifier = Modifier.height(12.dp))
-            HorizontalDivider(color = Color(0xFFDCFCE7), thickness = 1.dp)
+            HorizontalDivider(color = AppColors.MintBorder, thickness = 1.dp)
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = result.disclaimer.ifBlank {
-                    "This is an AI-generated statistical estimate based on recent housing rental market data, not an appraisal or guaranteed price."
+                    "This is an AI-generated statistical estimate based on Random Forest regression trained on rental market data, not an official appraisal."
                 },
                 fontSize = 11.sp,
                 color = AppColors.TextMuted,
@@ -865,9 +1045,9 @@ private fun PredictionErrorAlert(
     onRetryClick: (() -> Unit)?
 ) {
     Surface(
-        color = Color(0xFFFEF2F2),
+        color = AppColors.ErrorBg,
         shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, Color(0xFFFECACA)),
+        border = BorderStroke(1.dp, AppColors.ErrorBorder),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
@@ -875,7 +1055,7 @@ private fun PredictionErrorAlert(
                 Icon(
                     imageVector = Icons.Outlined.ErrorOutline,
                     contentDescription = "Error",
-                    tint = Color(0xFFDC2626),
+                    tint = AppColors.Error,
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(10.dp))
@@ -884,12 +1064,12 @@ private fun PredictionErrorAlert(
                         text = if (isAuthError) "Authentication Required" else "Prediction Error",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF991B1B)
+                        color = AppColors.Error
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = message,
-                        color = Color(0xFF7F1D1D),
+                        color = AppColors.TextPrimary,
                         fontSize = 12.sp,
                         lineHeight = 17.sp
                     )
@@ -906,10 +1086,10 @@ private fun PredictionErrorAlert(
                     if (isAuthError && onLoginClick != null) {
                         Button(
                             onClick = onLoginClick,
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(10.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFFDC2626),
-                                contentColor = Color.White
+                                containerColor = MaterialTheme.colorScheme.error,
+                                contentColor = MaterialTheme.colorScheme.onError
                             ),
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                             modifier = Modifier.height(34.dp)
@@ -922,11 +1102,11 @@ private fun PredictionErrorAlert(
                         if (isAuthError) Spacer(modifier = Modifier.width(8.dp))
                         OutlinedButton(
                             onClick = onRetryClick,
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(10.dp),
                             colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = Color(0xFFDC2626)
+                                contentColor = AppColors.Error
                             ),
-                            border = BorderStroke(1.dp, Color(0xFFFCA5A5)),
+                            border = BorderStroke(1.dp, AppColors.ErrorBorder),
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                             modifier = Modifier.height(34.dp)
                         ) {
@@ -943,8 +1123,8 @@ private fun PredictionErrorAlert(
 private fun PredictionHistoryCard(item: PredictionHistoryItemDto) {
     Surface(
         shape = RoundedCornerShape(14.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, Color(0xFFE5E7EB)),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -972,24 +1152,21 @@ private fun PredictionHistoryCard(item: PredictionHistoryItemDto) {
                 text = item.predictedRent,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
-                color = ThemeGreenDark
+                color = AppColors.PrimaryDark
             )
         }
     }
 }
 
-
-
 @Composable
 private fun RfAiIconButton(modifier: Modifier = Modifier) {
     var showDialog by remember { mutableStateOf(false) }
 
-    // Clickable compact icon button with tree icon and "RF AI" label
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(20.dp),
-        color = ThemeGreenBg,
-        border = BorderStroke(1.dp, ThemeGreenBorder),
+        color = AppColors.Secondary,
+        border = BorderStroke(1.dp, AppColors.MintBorder),
         onClick = { showDialog = true }
     ) {
         Row(
@@ -1000,44 +1177,43 @@ private fun RfAiIconButton(modifier: Modifier = Modifier) {
             Icon(
                 imageVector = Icons.Outlined.AccountTree,
                 contentDescription = "AI Model: Random Forest Regression",
-                tint = ThemeGreen,
+                tint = AppColors.Primary,
                 modifier = Modifier.size(15.dp)
             )
             Text(
                 text = "RF AI",
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
-                color = ThemeGreen,
+                color = AppColors.PrimaryDark,
                 maxLines = 1
             )
         }
     }
 
-    // Info popup dialog on tap
     if (showDialog) {
         AlertDialog(
             onDismissRequest = { showDialog = false },
-            shape = RoundedCornerShape(16.dp),
-            containerColor = Color.White,
+            shape = RoundedCornerShape(18.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
             icon = {
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(46.dp)
                         .clip(CircleShape)
-                        .background(ThemeGreenBg),
+                        .background(AppColors.Secondary),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.AccountTree,
                         contentDescription = null,
-                        tint = ThemeGreen,
+                        tint = AppColors.Primary,
                         modifier = Modifier.size(24.dp)
                     )
                 }
             },
             title = {
                 Text(
-                    text = "AI Model Info",
+                    text = "AI Model Architecture",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = AppColors.TextPrimary
@@ -1045,11 +1221,10 @@ private fun RfAiIconButton(modifier: Modifier = Modifier) {
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    // AI Model row
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = ThemeGreenBg,
-                        border = BorderStroke(1.dp, ThemeGreenBorder),
+                        shape = RoundedCornerShape(12.dp),
+                        color = AppColors.Secondary,
+                        border = BorderStroke(1.dp, AppColors.MintBorder),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -1060,25 +1235,29 @@ private fun RfAiIconButton(modifier: Modifier = Modifier) {
                             Icon(
                                 imageVector = Icons.Outlined.Memory,
                                 contentDescription = null,
-                                tint = ThemeGreen,
+                                tint = AppColors.Primary,
                                 modifier = Modifier.size(20.dp)
                             )
                             Column {
                                 Text(
-                                    text = "AI Model: Random Forest Regression",
+                                    text = "Random Forest Regressor (150 trees)",
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = AppColors.TextPrimary
+                                )
+                                Text(
+                                    text = "R² Accuracy: 85.02% on test split",
+                                    fontSize = 11.sp,
+                                    color = AppColors.TextSecondary
                                 )
                             }
                         }
                     }
 
-                    // Purpose row
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = Color(0xFFF9FAFB),
-                        border = BorderStroke(1.dp, Color(0xFFE5E7EB)),
+                        shape = RoundedCornerShape(12.dp),
+                        color = AppColors.SurfaceLight,
+                        border = BorderStroke(1.dp, AppColors.CardBorder),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -1094,10 +1273,10 @@ private fun RfAiIconButton(modifier: Modifier = Modifier) {
                             )
                             Column {
                                 Text(
-                                    text = "Purpose: Predicts monthly rental prices using property features.",
+                                    text = "Estimates monthly market rent by evaluating location, BHK, sq ft, age, furnishing, parking, and amenities against historical rental transactions.",
                                     fontSize = 12.sp,
                                     color = AppColors.TextPrimary,
-                                    lineHeight = 18.sp
+                                    lineHeight = 17.sp
                                 )
                             }
                         }
@@ -1107,9 +1286,9 @@ private fun RfAiIconButton(modifier: Modifier = Modifier) {
             confirmButton = {
                 TextButton(
                     onClick = { showDialog = false },
-                    colors = ButtonDefaults.textButtonColors(contentColor = ThemeGreen)
+                    colors = ButtonDefaults.textButtonColors(contentColor = AppColors.Primary)
                 ) {
-                    Text("OK", fontWeight = FontWeight.Bold)
+                    Text("Got It", fontWeight = FontWeight.Bold)
                 }
             }
         )

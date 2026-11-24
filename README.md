@@ -1,170 +1,113 @@
-# RentMate AI — House Rental Management Application
+# RentMate AI — Intelligent House Rental Management System Using Machine Learning
 
-[![Android Studio](https://img.shields.io/badge/Android%20Studio-2026.1.4-green.svg)](https://developer.android.com/studio)
+[![Android Studio](https://img.shields.io/badge/Android%20Studio-2024.2+-green.svg)](https://developer.android.com/studio)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-blue.svg)](https://kotlinlang.org/)
-[![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-2026.02.01-brightgreen.svg)](https://developer.android.com/jetpack/compose)
-[![Material 3](https://img.shields.io/badge/Material%203-Latest-purple.svg)](https://m3.material.io/)
-[![Architecture](https://img.shields.io/badge/Architecture-MVVM-orange.svg)](https://developer.android.com/topic/architecture)
+[![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-brightgreen.svg)](https://developer.android.com/jetpack/compose)
+[![PHP](https://img.shields.io/badge/Backend-PHP%208.0%20%7C%20MySQL-orange.svg)](https://www.php.net/)
+[![Machine Learning](https://img.shields.io/badge/Machine%20Learning-Random%20Forest%20(85.02%25%20R%C2%B2)-teal.svg)](https://scikit-learn.org/)
+[![Tests](https://img.shields.io/badge/Verification%20Tests-28%2F28%20Passed-success.svg)](backend/tests/run_tests.php)
 
-**RentMate AI** is an Android house rental management application built with modern **Kotlin** and **Jetpack Compose**. It reproduces precise Figma designs with high visual fidelity, seamless navigation, and clean **MVVM architecture**.
-
----
-
-## Key Features
-
-### Dual Role Support
-- **Tenant Experience:** Personalized dashboard displaying monthly rent, due date countdown, rent status, maintenance requests glance, agreement active status, and quick action circular buttons.
-- **Landlord Experience:** Portfolio overview with 2x2 statistics grid (Total Properties, Occupied, Vacant, Pending Rent), properties list preview, rent collection progress bar, and maintenance request tracker.
-
-### Rent Collection & Payments
-- **Payment Gateway UI:** Support for multiple payment methods including UPI (Google Pay, PhonePe, Paytm), Debit/Credit Cards, and Net Banking.
-- **Instant Payment Receipts:** Digital rent receipt generation with payment verification badges, transaction IDs, and downloadable receipt cards.
-- **Rent Collection Analytics:** Breakdown of paid, pending, and overdue rent with status pills and progress bars.
-
-### Maintenance & Service Requests
-- **Interactive Request Flow:** Form creation with category selection (Plumbing, Electrical, Carpentry), priority selector (Low, Medium, High), and photo upload capability.
-- **4-Step Status Timeline:** Real-time visual tracking from *Submitted* $\rightarrow$ *Acknowledged* $\rightarrow$ *Repair Scheduled* $\rightarrow$ *Visit & Resolution*.
-
-### In-App Messaging & Communication
-- **Direct Landlord Chat:** Threaded messaging linked directly to specific rental properties and maintenance tickets.
-- **Unread Counters & Search:** Message search bar with category badges and unread indicator bubbles.
-
-### Account & Settings Management
-- **Profile & Lease Details:** Overview of tenant contact information, active lease agreement end dates, monthly rent, and landlord details.
-- **Customization Settings:** Preferences for dark mode, notification toggles (Rent Reminders, Maintenance Updates, Message Notifications), and security preferences (Biometric Login).
+**RentMate AI** is a complete, intelligent, end-to-end house rental management ecosystem built with modern **Kotlin** and **Jetpack Compose (Material 3)**. It connects to a **PHP REST API**, a **MySQL** database, and a **Python Flask Machine Learning microservice** powering real-time fair market rental valuations using **Random Forest Regression**.
 
 ---
 
-## 🎨 Figma Design System & Visual Highlights
+## 📚 Project Documentation & Viva Resources
 
-- **Brand Color Palette:** Emerald Green (`#16A34A`), Dark Charcoal Text (`#111827`), Light Green Tint Cards (`#EFFDF5`), and Status Badges (Paid, Overdue, Occupied, Vacant).
-- **Typography & Components:** Standardized `AppButton`, `AppOutlinedButton`, `AppTextField`, `StatusBadge`, and `AppBottomNavigation`.
-- **Pixel-Perfect Icons:** Integrated Compose Material Vector Icons replacing approximate emojis for a crisp, professional UI.
-
----
-
-## 🏗️ Architecture & Tech Stack
-
-RentMate AI is designed following official Android Architecture Guidelines:
-
-```
-                  +------------------------+
-                  |    UI Layer (Views)    |
-                  |    Jetpack Compose     |
-                  +-----------+------------+
-                              |
-                              v
-                  +------------------------+
-                  |       ViewModel        |
-                  | StateFlow / Coroutines |
-                  +-----------+------------+
-                              |
-                              v
-                  +------------------------+
-                  |   Repository Layer     |
-                  |    Data & Models       |
-                  +------------------------+
-```
-
-- **UI Framework:** 100% Jetpack Compose (Zero XML layout files)
-- **Design Components:** Material 3
-- **Navigation:** Navigation Compose (`NavHost` & `NavGraph`)
-- **State Management:** `StateFlow` and Kotlin Coroutines
-- **Language:** Kotlin 2.2.10
-- **Min SDK:** 24 (Android 7.0) | **Target SDK:** 37
+- 📊 **[Project Status & Verification Report](PROJECT_STATUS.md)**: Current system health, architecture diagram, and test matrix.
+- 📖 **[Final College Project Report (Comprehensive)](FINAL_PROJECT_REPORT.md)**: Complete 13-section technical report with UML, ER diagrams, ML math, and API docs.
+- 🎯 **[Viva Presentation Slides Deck](PRESENTATION_SLIDES.md)**: 15 structured defense slides with speaker notes and anticipated Q&A.
+- 🎬 **[Live Demonstration Script](DEMO_SCRIPT.md)**: Step-by-step 5-minute live demo walkthrough covering Tenant, Landlord, Payment, and ML flows.
 
 ---
 
-## 📱 Screen Inventory & Mapping
+## 🌟 Key Features
 
-| Figma Screen Name | Kotlin Composable File | Route | Description |
-| :--- | :--- | :--- | :--- |
-| **Welcome / Splash** | [`WelcomeScreen.kt`](file:///C:/Users/SCAD LAB/AndroidStudioProjects/RentMate/app/src/main/java/com/smamove/rentmate/view/WelcomeScreen.kt) | `welcome` | Splash screen with house illustration & onboarding actions |
-| **Role Selection** | [`RoleSelectionScreen.kt`](file:///C:/Users/SCAD LAB/AndroidStudioProjects/RentMate/app/src/main/java/com/smamove/rentmate/view/RoleSelectionScreen.kt) | `role_selection` | Choice card selector for Tenant vs Landlord |
-| **Login** | [`LoginScreen.kt`](file:///C:/Users/SCAD LAB/AndroidStudioProjects/RentMate/app/src/main/java/com/smamove/rentmate/view/LoginScreen.kt) | `login` | Login form with social sign-in options |
-| **Sign Up** | [`SignUpScreen.kt`](file:///C:/Users/SCAD LAB/AndroidStudioProjects/RentMate/app/src/main/java/com/smamove/rentmate/view/SignUpScreen.kt) | `signup` | Account registration with role toggle & terms checkbox |
-| **Tenant Dashboard** | [`TenantDashboardScreen.kt`](file:///C:/Users/SCAD LAB/AndroidStudioProjects/RentMate/app/src/main/java/com/smamove/rentmate/view/TenantDashboardScreen.kt) | `dashboard` | Tenant main hub with rent due banner & glance cards |
-| **Landlord Dashboard** | [`LandlordDashboardScreen.kt`](file:///C:/Users/SCAD LAB/AndroidStudioProjects/RentMate/app/src/main/java/com/smamove/rentmate/view/LandlordDashboardScreen.kt) | `dashboard` | Landlord portfolio overview & stats grid |
-| **Properties** | [`PropertyListScreen.kt`](file:///C:/Users/SCAD LAB/AndroidStudioProjects/RentMate/app/src/main/java/com/smamove/rentmate/view/PropertyListScreen.kt) | `properties` | Property portfolio cards list with status pills |
-| **Tenants** | [`TenantListScreen.kt`](file:///C:/Users/SCAD LAB/AndroidStudioProjects/RentMate/app/src/main/java/com/smamove/rentmate/view/TenantListScreen.kt) | `tenants` | Active tenant list with lease details & contact info |
-| **Rent Collection** | [`PaymentScreen.kt`](file:///C:/Users/SCAD LAB/AndroidStudioProjects/RentMate/app/src/main/java/com/smamove/rentmate/view/PaymentScreen.kt) | `payments` | Rent payment status list with filter tabs |
-| **Pay Rent** | [`PayRentScreen.kt`](file:///C:/Users/SCAD LAB/AndroidStudioProjects/RentMate/app/src/main/java/com/smamove/rentmate/view/PayRentScreen.kt) | `pay_rent` | Payment gateway screen with method selection |
-| **Payment Successful** | [`PaymentSuccessfulScreen.kt`](file:///C:/Users/SCAD LAB/AndroidStudioProjects/RentMate/app/src/main/java/com/smamove/rentmate/view/PaymentSuccessfulScreen.kt) | `payment_successful` | Success confirmation card with receipt download |
-| **Rent Receipt** | [`ReceiptScreen.kt`](file:///C:/Users/SCAD LAB/AndroidStudioProjects/RentMate/app/src/main/java/com/smamove/rentmate/view/ReceiptScreen.kt) | `receipt` | Digital receipt card for payment record |
-| **Maintenance** | [`MaintenanceScreen.kt`](file:///C:/Users/SCAD LAB/AndroidStudioProjects/RentMate/app/src/main/java/com/smamove/rentmate/view/MaintenanceScreen.kt) | `maintenance` | Requests list with priority & category tags |
-| **New Request** | [`NewMaintenanceRequestScreen.kt`](file:///C:/Users/SCAD LAB/AndroidStudioProjects/RentMate/app/src/main/java/com/smamove/rentmate/view/NewMaintenanceRequestScreen.kt) | `new_maintenance` | Form to submit maintenance issues with photo upload |
-| **Request Status** | [`MaintenanceStatusScreen.kt`](file:///C:/Users/SCAD LAB/AndroidStudioProjects/RentMate/app/src/main/java/com/smamove/rentmate/view/MaintenanceStatusScreen.kt) | `maintenance_status` | Detailed 4-step repair timeline & messaging link |
-| **Request Submitted** | [`RequestSubmittedScreen.kt`](file:///C:/Users/SCAD LAB/AndroidStudioProjects/RentMate/app/src/main/java/com/smamove/rentmate/view/RequestSubmittedScreen.kt) | `request_submitted` | Confirmation screen post submission |
-| **Messages** | [`MessagesScreen.kt`](file:///C:/Users/SCAD LAB/AndroidStudioProjects/RentMate/app/src/main/java/com/smamove/rentmate/view/MessagesScreen.kt) | `messages` | Conversation list with search & unread badges |
-| **Chat** | [`ChatScreen.kt`](file:///C:/Users/SCAD LAB/AndroidStudioProjects/RentMate/app/src/main/java/com/smamove/rentmate/view/ChatScreen.kt) | `chat` | Threaded chat view with issue banner header |
-| **My Profile** | [`ProfileScreen.kt`](file:///C:/Users/SCAD LAB/AndroidStudioProjects/RentMate/app/src/main/java/com/smamove/rentmate/view/ProfileScreen.kt) | `profile` | Profile & lease details with navigation links |
-| **Settings** | [`SettingsScreen.kt`](file:///C:/Users/SCAD LAB/AndroidStudioProjects/RentMate/app/src/main/java/com/smamove/rentmate/view/SettingsScreen.kt) | `settings` | Preferences, notifications, and security settings |
+### 1. Dual-Role Experience
+- **Tenant Experience:** Personalized dashboard with rent due countdown card, quick actions (Pay Rent, Maintenance, Chat, AI Valuation), active lease summary, and landlord contact info.
+- **Landlord Experience:** Comprehensive portfolio intelligence with a 2x2 statistics grid (Total Properties, Occupied, Vacant, Monthly Revenue), collection progress bar, and complete tenant directory.
+
+### 2. Machine Learning Rental Price Prediction
+- **Algorithm:** Random Forest Regressor (150 trees, $R^2 = 85.02\%$, MAE = ₹1,842).
+- **Features Analyzed:** Carpet Area (sqft), Bedrooms (BHK), Bathrooms, Furnishing Status, and City Locality.
+- **Microservice:** Fast Python Flask API responding in $< 150\text{ ms}$ with persisted estimates in MySQL.
+
+### 3. Rent Collection & Digital Tax Receipts
+- **Multi-Method Gateway Simulation:** Support for UPI (Google Pay, PhonePe, Paytm), Credit/Debit Cards, and Net Banking.
+- **Instant Digital Receipts:** Generates official cryptographic receipts with unique IDs (`REC-2026-XXXXX`), payment timestamps, and shareable/printable cards.
+
+### 4. 4-Stage Maintenance Resolution Pipeline
+- **Visual Progress Stepper:** *Submitted* $\rightarrow$ *Acknowledged* $\rightarrow$ *Repair Scheduled* $\rightarrow$ *Resolved*.
+- **Rich Ticket Submission:** Categorized by Plumbing, Electrical, Carpentry, Painting; includes priority levels and photo attachments.
+
+### 5. Contextual Threaded Messaging
+- Direct chat threads between tenants and property owners linked directly to active leases.
 
 ---
 
-## 📂 Project Directory Structure
+## 🎨 Clean Minimal Design System
 
-```
-app/src/main/java/com/smamove/rentmate/
-├── MainActivity.kt                      # Main activity & Compose root
-├── navigation/
-│   ├── Screen.kt                        # Sealed navigation routes
-│   └── AppNavigation.kt                  # App navigation graph
-├── model/
-│   └── Models.kt                        # Data models
-├── repository/
-│   └── AppRepositories.kt               # Data repositories & mock data sources
-├── viewmodel/
-│   └── AppViewModels.kt                 # ViewModels for presentation logic
-├── utils/
-│   └── AppColors.kt                     # Application color palette
-├── components/
-│   └── AppComponents.kt                 # Shared UI components
-└── view/                                # Separate Composable screen files
-    ├── WelcomeScreen.kt
-    ├── RoleSelectionScreen.kt
-    ├── LoginScreen.kt
-    ├── SignUpScreen.kt
-    ├── TenantDashboardScreen.kt
-    ├── LandlordDashboardScreen.kt
-    ├── PropertyListScreen.kt
-    ├── TenantListScreen.kt
-    ├── PaymentScreen.kt
-    ├── PayRentScreen.kt
-    ├── PaymentSuccessfulScreen.kt
-    ├── ReceiptScreen.kt
-    ├── MaintenanceScreen.kt
-    ├── NewMaintenanceRequestScreen.kt
-    ├── MaintenanceStatusScreen.kt
-    ├── RequestSubmittedScreen.kt
-    ├── MessagesScreen.kt
-    ├── ChatScreen.kt
-    ├── ProfileScreen.kt
-    └── SettingsScreen.kt
+- **Primary Color:** Emerald Green (`#079B68`)
+- **Secondary Color:** Soft Mint (`#E8F8F1`)
+- **Background / Surface:** Pure White (`#FFFFFF`) & Surface Grey (`#F6F8F7`)
+- **Typography:** Dark Navy (`#172B2A`)
+- **UI Components:** 100% Jetpack Compose Material 3 with zero XML layouts, rounded cards, soft drop shadows, and vector icons.
+
+---
+
+## 📱 Complete Screen Inventory (23 Screens)
+
+| # | Screen | Composable File | Route |
+| :-: | :--- | :--- | :--- |
+| 1 | **Splash** | [`SplashScreen.kt`](app/src/main/java/com/smamove/rentmate/view/SplashScreen.kt) | `splash` |
+| 2 | **Welcome** | [`WelcomeScreen.kt`](app/src/main/java/com/smamove/rentmate/view/WelcomeScreen.kt) | `welcome` |
+| 3 | **Role Selection** | [`RoleSelectionScreen.kt`](app/src/main/java/com/smamove/rentmate/view/RoleSelectionScreen.kt) | `role_selection` |
+| 4 | **Login** | [`LoginScreen.kt`](app/src/main/java/com/smamove/rentmate/view/LoginScreen.kt) | `login` |
+| 5 | **Sign Up** | [`SignUpScreen.kt`](app/src/main/java/com/smamove/rentmate/view/SignUpScreen.kt) | `signup` |
+| 6 | **Tenant Dashboard** | [`TenantDashboardScreen.kt`](app/src/main/java/com/smamove/rentmate/view/TenantDashboardScreen.kt) | `dashboard` |
+| 7 | **Landlord Dashboard** | [`LandlordDashboardScreen.kt`](app/src/main/java/com/smamove/rentmate/view/LandlordDashboardScreen.kt) | `dashboard` |
+| 8 | **Properties List** | [`PropertyListScreen.kt`](app/src/main/java/com/smamove/rentmate/view/PropertyListScreen.kt) | `properties` |
+| 9 | **Property Detail** | [`PropertyDetailScreen.kt`](app/src/main/java/com/smamove/rentmate/view/PropertyDetailScreen.kt) | `property_detail/{id}` |
+| 10 | **Rental Price Prediction**| [`RentalPricePredictionScreen.kt`](app/src/main/java/com/smamove/rentmate/view/RentalPricePredictionScreen.kt)| `price_prediction` |
+| 11 | **Pay Rent (Invoice)**| [`PayRentScreen.kt`](app/src/main/java/com/smamove/rentmate/view/PayRentScreen.kt) | `pay_rent` |
+| 12 | **Payment Gateway** | [`PaymentScreen.kt`](app/src/main/java/com/smamove/rentmate/view/PaymentScreen.kt) | `payments` |
+| 13 | **Payment Successful**| [`PaymentSuccessfulScreen.kt`](app/src/main/java/com/smamove/rentmate/view/PaymentSuccessfulScreen.kt) | `payment_successful` |
+| 14 | **Digital Receipt** | [`ReceiptScreen.kt`](app/src/main/java/com/smamove/rentmate/view/ReceiptScreen.kt) | `receipt/{id}` |
+| 15 | **Maintenance List** | [`MaintenanceScreen.kt`](app/src/main/java/com/smamove/rentmate/view/MaintenanceScreen.kt) | `maintenance` |
+| 16 | **New Request** | [`NewMaintenanceRequestScreen.kt`](app/src/main/java/com/smamove/rentmate/view/NewMaintenanceRequestScreen.kt)| `new_maintenance` |
+| 17 | **Maintenance Status**| [`MaintenanceStatusScreen.kt`](app/src/main/java/com/smamove/rentmate/view/MaintenanceStatusScreen.kt)| `maintenance_status/{id}` |
+| 18 | **Request Submitted**| [`RequestSubmittedScreen.kt`](app/src/main/java/com/smamove/rentmate/view/RequestSubmittedScreen.kt)| `request_submitted` |
+| 19 | **Messages List** | [`MessagesScreen.kt`](app/src/main/java/com/smamove/rentmate/view/MessagesScreen.kt) | `messages` |
+| 20 | **Chat Thread** | [`ChatScreen.kt`](app/src/main/java/com/smamove/rentmate/view/ChatScreen.kt) | `chat/{id}` |
+| 21 | **User Profile** | [`ProfileScreen.kt`](app/src/main/java/com/smamove/rentmate/view/ProfileScreen.kt) | `profile` |
+| 22 | **Settings** | [`SettingsScreen.kt`](app/src/main/java/com/smamove/rentmate/view/SettingsScreen.kt) | `settings` |
+| 23 | **Tenant Roster** | [`TenantListScreen.kt`](app/src/main/java/com/smamove/rentmate/view/TenantListScreen.kt) | `tenants` |
+
+---
+
+## 🚀 Running the Full Stack
+
+### 1. Start MySQL & PHP Backend
+In XAMPP, ensure **MySQL** is started (Port 3306), then run:
+```powershell
+C:\xampp\php\php.exe -S 0.0.0.0:8000 -t backend
 ```
 
----
+### 2. Start Python Flask ML Microservice
+```powershell
+.\ml_service\venv\Scripts\python.exe ml_service\app.py
+```
 
-## 🚀 Getting Started
+### 3. Run Verification Tests (28 Tests)
+```powershell
+C:\xampp\php\php.exe backend\tests\run_tests.php
+```
 
-### Prerequisites
-- **Android Studio:** 2026.1.4 or higher
-- **JDK:** Java 11 or higher
-- **Android Device / Emulator:** API Level 24+ (Android 7.0+)
-
-### Building and Running
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/pnvijaykumar27-blip/Rentmate.git
-   cd Rentmate
-   ```
-2. Open the project in **Android Studio**.
-3. Allow Gradle to sync dependencies.
-4. Select your connected Android device or emulator.
-5. Click **Run (`Shift + F10`)** or build via terminal:
-   ```bash
-   ./gradlew assembleDebug
-   ```
+### 4. Build & Launch Android App
+Open project in Android Studio or compile via Gradle:
+```powershell
+.\gradlew.bat assembleDebug
+```
+Launch on emulator or USB connected device. Network requests auto-route to `10.0.2.2:8000` (emulator) or LAN IP (physical hardware).
 
 ---
 

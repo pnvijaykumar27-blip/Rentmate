@@ -1,5 +1,8 @@
 package com.smamove.rentmate.view
 
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,10 +45,11 @@ fun ChatScreen(
     onBackClick: () -> Unit,
     onNavigate: (String) -> Unit
 ) {
+    val context = LocalContext.current
     var inputText by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
 
-    // Reliable real-time message polling every 3 seconds while active
+    // Real-time message polling every 3 seconds while screen is active
     LaunchedEffect(Unit) {
         while (isActive) {
             delay(3000)
@@ -52,7 +57,7 @@ fun ChatScreen(
         }
     }
 
-    // Auto-scroll to the latest message
+    // Auto-scroll to latest message
     LaunchedEffect(messages.size) {
         if (messages.isNotEmpty()) {
             listState.animateScrollToItem(messages.size - 1)
@@ -72,24 +77,23 @@ fun ChatScreen(
         .joinToString("")
         .ifBlank { "RM" }
 
-    val otherPartyRoleSubtitle = if (userRole == UserRole.TENANT) {
-        "Landlord · ${user.propertyName.ifBlank { "Rental Property" }}"
+    val otherPartyPhone = if (userRole == UserRole.TENANT) {
+        user.landlordPhone.ifBlank { "+919876543210" }
     } else {
-        "Tenant · ${user.propertyName.ifBlank { "Rental Property" }}"
+        user.phone.ifBlank { "+919876543210" }
     }
 
     Scaffold(
-        containerColor = Color.White,
+        containerColor = AppColors.Background,
         topBar = {
-            // Chat Top Bar
             Surface(
-                shadowElevation = 2.dp,
-                color = Color.White
+                shadowElevation = 1.dp,
+                color = MaterialTheme.colorScheme.surface
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -106,21 +110,21 @@ fun ChatScreen(
                             modifier = Modifier
                                 .size(40.dp)
                                 .clip(CircleShape)
-                                .background(Color(0xFFEFFDF5)),
+                                .background(AppColors.Secondary),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = otherPartyInitials,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = AppColors.PrimaryGreen
+                                color = AppColors.PrimaryDark
                             )
                         }
-                        Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.width(10.dp))
                         Column {
                             Text(
                                 text = otherPartyName,
-                                fontSize = 16.sp,
+                                fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = AppColors.TextPrimary
                             )
@@ -129,24 +133,41 @@ fun ChatScreen(
                                     modifier = Modifier
                                         .size(6.dp)
                                         .clip(CircleShape)
-                                        .background(AppColors.PrimaryGreen)
+                                        .background(AppColors.Primary)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = otherPartyRoleSubtitle,
-                                    fontSize = 12.sp,
+                                    text = if (userRole == UserRole.TENANT) "Landlord · Active" else "Tenant · Active",
+                                    fontSize = 11.sp,
                                     color = AppColors.TextSecondary
                                 )
                             }
                         }
                     }
 
-                    IconButton(onClick = { /* Direct Call */ }) {
-                        Icon(
-                            imageVector = Icons.Outlined.Call,
-                            contentDescription = "Call",
-                            tint = AppColors.PrimaryGreen
-                        )
+                    // Direct Phone Call Button
+                    IconButton(
+                        onClick = {
+                            val intent = Intent(Intent.ACTION_DIAL).apply {
+                                data = Uri.parse("tel:$otherPartyPhone")
+                            }
+                            context.startActivity(intent)
+                        }
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(AppColors.Secondary),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Call,
+                                contentDescription = "Call",
+                                tint = AppColors.Primary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -164,15 +185,15 @@ fun ChatScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            // Active Maintenance Ticket link Banner
+            // Connected Maintenance Banner
             Surface(
-                color = Color(0xFFEFFDF5),
+                color = AppColors.Secondary,
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { onNavigate("maintenance") }
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -180,22 +201,22 @@ fun ChatScreen(
                         Icon(
                             imageVector = Icons.Outlined.Build,
                             contentDescription = null,
-                            tint = AppColors.PrimaryGreen,
-                            modifier = Modifier.size(18.dp)
+                            tint = AppColors.Primary,
+                            modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "Connected to active maintenance tickets",
-                            fontSize = 13.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
-                            color = AppColors.TextPrimary
+                            color = AppColors.PrimaryDark
                         )
                     }
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                         contentDescription = null,
-                        tint = AppColors.PrimaryGreen,
-                        modifier = Modifier.size(18.dp)
+                        tint = AppColors.Primary,
+                        modifier = Modifier.size(16.dp)
                     )
                 }
             }
@@ -213,14 +234,14 @@ fun ChatScreen(
                             modifier = Modifier
                                 .size(50.dp)
                                 .clip(CircleShape)
-                                .background(Color(0xFFEFFDF5)),
+                                .background(AppColors.Secondary),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.ChatBubbleOutline,
                                 contentDescription = null,
-                                tint = AppColors.PrimaryGreen,
-                                modifier = Modifier.size(26.dp)
+                                tint = AppColors.Primary,
+                                modifier = Modifier.size(24.dp)
                             )
                         }
                         Spacer(modifier = Modifier.height(10.dp))
@@ -232,8 +253,8 @@ fun ChatScreen(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Type below to start the conversation with your landlord.",
-                            fontSize = 13.sp,
+                            text = "Say hello to begin the conversation.",
+                            fontSize = 12.sp,
                             color = AppColors.TextSecondary
                         )
                     }
@@ -245,40 +266,73 @@ fun ChatScreen(
                         .weight(1f)
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 8.dp),
-                    reverseLayout = false
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(messages) { msg ->
-                        ChatBubble(message = msg)
+                        val isUser = msg.isFromMe
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(
+                                    topStart = 16.dp,
+                                    topEnd = 16.dp,
+                                    bottomStart = if (isUser) 16.dp else 4.dp,
+                                    bottomEnd = if (isUser) 4.dp else 16.dp
+                                ),
+                                color = if (isUser) AppColors.Primary else AppColors.SurfaceLight,
+                                border = if (isUser) null else BorderStroke(1.dp, AppColors.CardBorder),
+                                modifier = Modifier.widthIn(max = 280.dp)
+                            ) {
+                                Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                                    Text(
+                                        text = msg.text,
+                                        fontSize = 14.sp,
+                                        color = if (isUser) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                        lineHeight = 19.sp
+                                    )
+                                    Spacer(modifier = Modifier.height(3.dp))
+                                    Text(
+                                        text = msg.time,
+                                        fontSize = 10.sp,
+                                        color = if (isUser) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.75f) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                        modifier = Modifier.align(Alignment.End)
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
 
             // Input Bar
             Surface(
-                shadowElevation = 8.dp,
-                color = Color.White
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     OutlinedTextField(
                         value = inputText,
                         onValueChange = { inputText = it },
-                        placeholder = {
-                            Text("Type your message...", fontSize = 14.sp, color = AppColors.TextMuted)
-                        },
+                        placeholder = { Text("Type a message...", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)) },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(24.dp),
+                        maxLines = 4,
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = AppColors.PrimaryGreen,
-                            unfocusedBorderColor = AppColors.BorderLight,
-                            focusedContainerColor = AppColors.InputBackground,
-                            unfocusedContainerColor = AppColors.InputBackground
-                        ),
-                        maxLines = 3
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                            unfocusedTextColor = MaterialTheme.colorScheme.onSurface
+                        )
                     )
 
                     Spacer(modifier = Modifier.width(8.dp))
@@ -286,96 +340,22 @@ fun ChatScreen(
                     IconButton(
                         onClick = {
                             if (inputText.isNotBlank()) {
-                                val text = inputText.trim()
+                                onSendMessage(inputText.trim())
                                 inputText = ""
-                                onSendMessage(text)
                             }
                         },
                         modifier = Modifier
                             .size(44.dp)
                             .clip(CircleShape)
-                            .background(AppColors.PrimaryGreen)
+                            .background(if (inputText.isNotBlank()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.Send,
                             contentDescription = "Send",
-                            tint = Color.White,
+                            tint = if (inputText.isNotBlank()) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                             modifier = Modifier.size(20.dp)
                         )
                     }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ChatBubble(message: ChatMessage) {
-    val isMe = message.isFromMe
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalAlignment = if (isMe) Alignment.End else Alignment.Start
-    ) {
-        if (!isMe) {
-            Text(
-                text = message.senderName,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                color = AppColors.TextSecondary,
-                modifier = Modifier.padding(start = 8.dp, bottom = 2.dp)
-            )
-        }
-
-        Surface(
-            shape = RoundedCornerShape(
-                topStart = 16.dp,
-                topEnd = 16.dp,
-                bottomStart = if (isMe) 16.dp else 4.dp,
-                bottomEnd = if (isMe) 4.dp else 16.dp
-            ),
-            color = if (isMe) AppColors.PrimaryGreen else Color(0xFFF3F4F6)
-        ) {
-            Text(
-                text = message.text,
-                fontSize = 14.sp,
-                color = if (isMe) Color.White else AppColors.TextPrimary,
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                lineHeight = 20.sp
-            )
-        }
-
-        Spacer(modifier = Modifier.height(2.dp))
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 4.dp)
-        ) {
-            Text(
-                text = message.time,
-                fontSize = 11.sp,
-                color = AppColors.TextMuted
-            )
-
-            // Message delivery status for sender
-            if (isMe) {
-                Spacer(modifier = Modifier.width(4.dp))
-                if (message.isRead) {
-                    Icon(
-                        imageVector = Icons.Outlined.DoneAll,
-                        contentDescription = "Read",
-                        tint = AppColors.PrimaryGreen,
-                        modifier = Modifier.size(14.dp)
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Outlined.Check,
-                        contentDescription = "Delivered",
-                        tint = AppColors.TextMuted,
-                        modifier = Modifier.size(13.dp)
-                    )
                 }
             }
         }

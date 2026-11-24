@@ -33,7 +33,7 @@ fun PaymentSuccessfulScreen(
     onBackClick: () -> Unit
 ) {
     Scaffold(
-        containerColor = Color.White
+        containerColor = AppColors.Background
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -52,23 +52,23 @@ fun PaymentSuccessfulScreen(
                 // Large Check Circle
                 Box(
                     modifier = Modifier
-                        .size(110.dp)
+                        .size(100.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFFEFFDF5)),
+                        .background(AppColors.Secondary),
                     contentAlignment = Alignment.Center
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(80.dp)
+                            .size(72.dp)
                             .clip(CircleShape)
-                            .background(AppColors.PrimaryGreen),
+                            .background(AppColors.Primary),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Check,
                             contentDescription = null,
                             tint = Color.White,
-                            modifier = Modifier.size(44.dp)
+                            modifier = Modifier.size(40.dp)
                         )
                     }
                 }
@@ -77,7 +77,7 @@ fun PaymentSuccessfulScreen(
 
                 Text(
                     text = "Payment Successful!",
-                    fontSize = 28.sp,
+                    fontSize = 26.sp,
                     fontWeight = FontWeight.Bold,
                     color = AppColors.TextPrimary,
                     textAlign = TextAlign.Center
@@ -86,7 +86,7 @@ fun PaymentSuccessfulScreen(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "Your October rent is paid.\nYou're all set for the month.",
+                    text = "Your rent payment was processed successfully.\nYou're all set for the current billing cycle.",
                     fontSize = 14.sp,
                     color = AppColors.TextSecondary,
                     textAlign = TextAlign.Center,
@@ -96,60 +96,48 @@ fun PaymentSuccessfulScreen(
                 Spacer(modifier = Modifier.height(24.dp))
 
                 // Card details
-                Card(
+                Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    border = BorderStroke(1.dp, AppColors.BorderLight)
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    shadowElevation = 0.5.dp
                 ) {
                     Column(
                         modifier = Modifier.padding(20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "Amount paid",
-                            fontSize = 13.sp,
+                            text = "Payment Status",
+                            fontSize = 12.sp,
                             color = AppColors.TextSecondary
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "₹15,000",
-                            fontSize = 32.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = AppColors.TextPrimary
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
                         StatusBadge(status = "Paid")
 
-                        Spacer(modifier = Modifier.height(18.dp))
-                        HorizontalDivider(color = AppColors.BorderLight)
-                        Spacer(modifier = Modifier.height(18.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
+                        HorizontalDivider(color = AppColors.CardBorder)
+                        Spacer(modifier = Modifier.height(16.dp))
 
-                        DetailRow(label = "Property", value = "Green Residency")
-                        Spacer(modifier = Modifier.height(12.dp))
-                        DetailRow(label = "Rent period", value = "October")
-                        Spacer(modifier = Modifier.height(12.dp))
-                        DetailRow(label = "Due date", value = "5 October")
-                        Spacer(modifier = Modifier.height(12.dp))
-                        DetailRow(label = "Payment method", value = "UPI")
-                        Spacer(modifier = Modifier.height(12.dp))
-                        DetailRow(label = "Transaction ID", value = "RM0510261500")
-                        Spacer(modifier = Modifier.height(12.dp))
-                        DetailRow(label = "Payment date", value = "5 October 2026")
+                        DetailItem(label = "Status", value = "Confirmed by MySQL Backend")
+                        Spacer(modifier = Modifier.height(10.dp))
+                        DetailItem(label = "Security", value = "Verified Gateway Token")
+                        Spacer(modifier = Modifier.height(10.dp))
+                        DetailItem(label = "Digital Receipt", value = "Generated & Ready")
                     }
                 }
 
                 Spacer(modifier = Modifier.height(28.dp))
 
-                AppOutlinedButton(
-                    text = "Download Receipt",
+                AppButton(
+                    text = "View & Download Receipt",
                     icon = Icons.Outlined.FileDownload,
                     onClick = onDownloadReceiptClick
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                AppButton(
+                AppOutlinedButton(
                     text = "Back to Dashboard",
                     onClick = onBackToDashboardClick
                 )
@@ -161,19 +149,20 @@ fun PaymentSuccessfulScreen(
 }
 
 @Composable
-private fun DetailRow(label: String, value: String) {
+private fun DetailItem(label: String, value: String) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = label,
-            fontSize = 14.sp,
+            fontSize = 13.sp,
             color = AppColors.TextSecondary
         )
         Text(
             text = value,
-            fontSize = 14.sp,
+            fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
             color = AppColors.TextPrimary
         )

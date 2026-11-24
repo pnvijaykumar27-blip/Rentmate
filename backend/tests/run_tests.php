@@ -172,6 +172,32 @@ run_test("9. Property Listings & Filtering", function () use (&$tenantToken) {
     if (count($res['data']['properties']) < 4) throw new Exception("Expected at least 4 properties");
 });
 
+// Test 9b: Predefined Chennai Rental Locations Filtering & Retrieval
+run_test("9b. Predefined Chennai Locations (Poonamallee, T. Nagar, Anna Nagar, West Tambaram, Tambaram)", function () use (&$tenantToken) {
+    $chennaiLocations = ['Poonamallee', 'T. Nagar', 'Anna Nagar', 'West Tambaram', 'Tambaram'];
+    
+    // 1. Verify city filtering retrieves all Chennai properties
+    $resCity = request('GET', '/properties/index.php', ['city' => 'Chennai'], $tenantToken);
+    if (($resCity['status'] ?? '') !== 'success') throw new Exception("Chennai properties fetch failed");
+    if (count($resCity['data']['properties']) < 5) throw new Exception("Expected at least 5 Chennai properties, got " . count($resCity['data']['properties']));
+
+    // 2. Verify individual location filtering for all 5 locations
+    foreach ($chennaiLocations as $loc) {
+        $resLoc = request('GET', '/properties/index.php', ['location' => $loc], $tenantToken);
+        if (($resLoc['status'] ?? '') !== 'success') throw new Exception("Location filter failed for: $loc");
+        if (empty($resLoc['data']['properties'])) throw new Exception("No properties returned for location: $loc");
+        
+        $found = false;
+        foreach ($resLoc['data']['properties'] as $p) {
+            if (stripos($p['address'], $loc) !== false || stripos($p['name'], $loc) !== false) {
+                $found = true;
+                break;
+            }
+        }
+        if (!$found) throw new Exception("Matching property not found for Chennai location: $loc");
+    }
+});
+
 // Test 10: Landlord Portfolio Statistics
 run_test("10. Landlord Portfolio Statistics", function () use (&$landlordToken) {
     $res = request('GET', '/properties/stats.php', [], $landlordToken);
@@ -522,4 +548,84 @@ run_test("28. Password complexity validation (8+ chars, upper, lower, number, sp
     if (($r3['status'] ?? '') === 'success') throw new Exception("Short password allowed!");
 });
 
-echo "\nAll 28 comprehensive backend & AI verification tests passed successfully!\n";
+// Test 29: Landlord Property Creation with Multipart Image Upload & ImageUrl Serving
+run_test("29. Landlord Property Creation with Multipart Photo & HTTP ImageUrl Serving", function () use ($baseUrl, $landlordToken) {
+    $tempFile = tempnam(sys_get_temp_dir(), 'prop_test_') . '.jpg';
+    file_put_contents($tempFile, base64_decode('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA='));
+
+    $ch = curl_init($baseUrl . '/properties/create.php');
+    $postData = [
+        'title' => 'Green Vista Residency ' . time(),
+        'address' => 'Balewadi High Street',
+        'city' => 'Pune',
+        'unit_number' => 'Flat B-304',
+        'rent_amount' => '28000',
+        'deposit_amount' => '50000',
+        'status' => 'Vacant',
+        'description' => 'Modern apartment with balcony views.',
+        'photo' => new CURLFile($tempFile, 'image/jpeg', 'prop_balewadi.jpg')
+    ];
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => $postData,
+        CURLOPT_HTTPHEADER => [
+            "Authorization: Bearer {$landlordToken}",
+            "Accept: application/json"
+        ]
+    ]);
+    $res = curl_exec($ch);
+    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    @unlink($tempFile);
+
+    if ($httpCode !== 201) throw new Exception("Expected HTTP 201, got {$httpCode}: {$res}");
+    $json = json_decode((string)$res, true);
+    $imgUrl = $json['data']['imageUrl'] ?? '';
+    if (empty($imgUrl) || strpos($imgUrl, 'uploads/properties/') !== 0) throw new Exception("Invalid imageUrl returned: {$imgUrl}");
+
+    // Verify accessible via HTTP
+    $rootHost = substr($baseUrl, 0, strrpos($baseUrl, '/api'));
+    $fileContent = @file_get_contents($rootHost . '/' . $imgUrl);
+    if ($fileContent === false || strlen($fileContent) === 0) throw new Exception("Property image not accessible at {$rootHost}/{$imgUrl}");
+});
+
+// Test 30: Tenant Maintenance Request Creation with Multipart Photo & HTTP Image Serving
+run_test("30. Tenant Maintenance Request with Multipart Photo & HTTP ImagePath Serving", function () use ($baseUrl, $tenantToken) {
+    $tempFile = tempnam(sys_get_temp_dir(), 'maint_test_') . '.jpg';
+    file_put_contents($tempFile, base64_decode('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA='));
+
+    $ch = curl_init($baseUrl . '/maintenance/create.php');
+    $postData = [
+        'title' => 'Electrical Short Circuit ' . time(),
+        'category' => 'Electrical',
+        'description' => 'Bedroom main socket sparks when switch is turned on.',
+        'priority' => 'High',
+        'photo' => new CURLFile($tempFile, 'image/jpeg', 'maint_socket.jpg')
+    ];
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => $postData,
+        CURLOPT_HTTPHEADER => [
+            "Authorization: Bearer {$tenantToken}",
+            "Accept: application/json"
+        ]
+    ]);
+    $res = curl_exec($ch);
+    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    @unlink($tempFile);
+
+    if ($httpCode !== 201) throw new Exception("Expected HTTP 201, got {$httpCode}: {$res}");
+    $json = json_decode((string)$res, true);
+    $imgPath = $json['data']['imagePath'] ?? '';
+    if (empty($imgPath) || strpos($imgPath, 'uploads/maintenance/') !== 0) throw new Exception("Invalid imagePath returned: {$imgPath}");
+
+    // Verify accessible via HTTP
+    $rootHost = substr($baseUrl, 0, strrpos($baseUrl, '/api'));
+    $fileContent = @file_get_contents($rootHost . '/' . $imgPath);
+    if ($fileContent === false || strlen($fileContent) === 0) throw new Exception("Maintenance photo not accessible at {$rootHost}/{$imgPath}");
+});
+
+echo "\nAll 30 comprehensive backend & AI verification tests passed successfully!\n";
