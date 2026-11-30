@@ -47,7 +47,9 @@ fun PropertyDetailScreen(
     onBackClick: () -> Unit,
     onToggleFavorite: ((String) -> Unit)? = null,
     onNavigateToChat: () -> Unit,
-    onNavigateToMaintenance: () -> Unit
+    onNavigateToMaintenance: () -> Unit,
+    onManageClick: () -> Unit = {},
+    onScheduleVisit: (String, (Boolean, String?) -> Unit) -> Unit = { _, cb -> cb(true, null) }
 ) {
     val context = LocalContext.current
     var isFavorite by remember { mutableStateOf(property.isFavorite) }
@@ -146,7 +148,7 @@ fun PropertyDetailScreen(
                     Button(
                         onClick = {
                             if (userRole == UserRole.LANDLORD) {
-                                Toast.makeText(context, "Property settings ready.", Toast.LENGTH_SHORT).show()
+                                onManageClick()
                             } else {
                                 showScheduleDialog = true
                             }
@@ -723,9 +725,16 @@ fun PropertyDetailScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        showScheduleDialog = false
-                        Toast.makeText(context, "Visit scheduled! The landlord has been notified via message.", Toast.LENGTH_LONG).show()
-                        onNavigateToChat()
+                        val visitMsg = "Hi ${property.landlordName}, I would like to schedule a walkthrough visit for ${property.name} (${property.address})."
+                        onScheduleVisit(visitMsg) { success, err ->
+                            showScheduleDialog = false
+                            if (success) {
+                                Toast.makeText(context, "Visit scheduled! The landlord has been notified via message.", Toast.LENGTH_LONG).show()
+                                onNavigateToChat()
+                            } else {
+                                Toast.makeText(context, err ?: "Failed to send visit request.", Toast.LENGTH_LONG).show()
+                            }
+                        }
                     },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,

@@ -42,11 +42,16 @@ fun SplashScreen(
         label = "scale"
     )
 
-    var contentAlpha by remember { mutableFloatStateOf(0f) }
+    var startFade by remember { mutableStateOf(false) }
+    val contentAlpha by animateFloatAsState(
+        targetValue = if (startFade) 1f else 0f,
+        animationSpec = tween(durationMillis = 700),
+        label = "splashFade"
+    )
 
     LaunchedEffect(Unit) {
-        contentAlpha = 1f
-        delay(2000)
+        startFade = true
+        delay(1800)
         onSplashFinished()
     }
 
@@ -71,26 +76,15 @@ fun SplashScreen(
                 .padding(horizontal = 32.dp)
                 .alpha(contentAlpha)
         ) {
-            // Animated Brand Logo Box
-            Box(
+            // Official RentMate AI Logo
+            Image(
+                painter = painterResource(id = R.drawable.rentmate_logo),
+                contentDescription = "RentMate AI Logo",
                 modifier = Modifier
-                    .size(80.dp)
+                    .size(140.dp)
                     .scale(scale)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(
-                        Brush.linearGradient(
-                            listOf(AppColors.PrimaryGreen, AppColors.PrimaryGreenDark)
-                        )
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Home,
-                    contentDescription = "RentMate Logo",
-                    tint = Color.White,
-                    modifier = Modifier.size(44.dp)
-                )
-            }
+                    .clip(RoundedCornerShape(28.dp))
+            )
 
             Spacer(modifier = Modifier.height(20.dp))
 
@@ -122,7 +116,7 @@ fun SplashScreen(
 
             // Tagline
             Text(
-                text = "Find • Rent • Manage Smarter",
+                text = "Find • Rent • Manage",
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
                 color = AppColors.TextSecondary,

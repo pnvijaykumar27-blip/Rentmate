@@ -11,27 +11,52 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $input = get_request_data();
-$email = strtolower(trim($input['email'] ?? ''));
+$identifier = trim((string)($input['email'] ?? ($input['identifier'] ?? '')));
+$email = strtolower($identifier);
+$phoneDigits = preg_replace('/\D/', '', $identifier);
 $password = $input['password'] ?? '';
-$requestedRole = isset($input['role']) ? strtolower(trim($input['role'])) : null;
+$requestedRole = isset($input['role']) && trim((string)$input['role']) !== ''
+    ? strtolower(trim((string)$input['role']))
+    : null;
 
-if (empty($email) || empty($password)) {
-    send_error('Email and password are required.', 400);
+if (empty($identifier) || empty($password)) {
+    send_error('Email or phone number and password are required.', 400);
 }
 
 $pdo = Database::getConnection();
 
-$stmt = $pdo->prepare("
-    SELECT id, name, email, phone, password_hash, role, account_status, profile_image, latitude, longitude, city, area, address
-    FROM users
-    WHERE email = :email
-    LIMIT 1
-");
-$stmt->execute(['email' => $email]);
+if (filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    $stmt = $pdo->prepare("
+        SELECT id, name, email, phone, password_hash, role, account_status, profile_image, latitude, longitude, city, area, address
+        FROM users
+        WHERE email = :email
+        LIMIT 1
+    ");
+    $stmt->execute(['email' => $email]);
+} else {
+    $stmt = $pdo->prepare("
+        SELECT id, name, email, phone, password_hash, role, account_status, profile_image, latitude, longitude, city, area, address
+        FROM users
+        WHERE phone = :raw_phone OR REPLACE(REPLACE(phone, '+91', ''), ' ', '') = :digits
+        LIMIT 1
+    ");
+    $stmt->execute([
+        'raw_phone' => $identifier,
+        'digits' => strlen($phoneDigits) >= 10 ? substr($phoneDigits, -10) : $phoneDigits
+    ]);
+}
 $user = $stmt->fetch();
 
 if (!$user || !password_verify($password, $user['password_hash'])) {
-    send_error('Invalid email or password.', 401);
+    send_error('Invalid credentials. Please check your email/phone and password.', 401);
+}
+
+if ($requestedRole !== null && in_array($requestedRole, ['landlord', 'tenant'], true)) {
+    if (strtolower((string)$user['role']) !== $requestedRole) {
+        $actualRoleLabel = ucfirst(strtolower((string)$user['role']));
+        $requestedRoleLabel = ucfirst($requestedRole);
+        send_error("Access denied. This account is registered as a {$actualRoleLabel}, not a {$requestedRoleLabel}.", 403);
+    }
 }
 
 if ($user['account_status'] !== 'active') {

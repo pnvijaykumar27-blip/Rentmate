@@ -1,5 +1,5 @@
 <?php
-// RentMate AI - Seed Chennai Demo Rental Properties
+// RentMate AI - Seed Chennai Demo Rental Properties with Manager Details
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/database.php';
@@ -8,6 +8,8 @@ $pdo = Database::getConnection();
 
 // Ensure columns exist
 $columns = [
+    'landlord_name' => "VARCHAR(150) DEFAULT NULL",
+    'landlord_phone' => "VARCHAR(20) DEFAULT NULL",
     'property_type' => "VARCHAR(50) DEFAULT 'Apartment'",
     'bhk' => "INT DEFAULT 2",
     'bathrooms' => "INT DEFAULT 2",
@@ -46,6 +48,8 @@ $demoProperties = [
         'description' => '[DEMO LISTING - For project demonstration only] Well-ventilated 2 BHK apartment near Poonamallee Bus Terminus. Features modular kitchen, private balcony, inverter wiring, and 24/7 security.',
         'amenities' => 'Lift, Power Backup, 24x7 Security, Water Supply, Covered Parking, CCTV',
         'primary_image_url' => 'uploads/properties/demo_chennai_1.jpg',
+        'landlord_name' => 'S. Ramanathan [DEMO MANAGER]',
+        'landlord_phone' => '+91 98401 00001',
         'status' => 'Vacant'
     ],
     [
@@ -65,6 +69,8 @@ $demoProperties = [
         'description' => '[DEMO LISTING - For project demonstration only] Affordable 1 BHK independent ground floor house in quiet residential neighborhood with 24hr sweet water and private entrance.',
         'amenities' => 'Independent Water Supply, Private Entrance, Two Wheeler Parking, Garden Space',
         'primary_image_url' => 'uploads/properties/demo_chennai_2.jpg',
+        'landlord_name' => 'K. Sundaram [DEMO MANAGER]',
+        'landlord_phone' => '+91 98401 00002',
         'status' => 'Vacant'
     ],
     [
@@ -84,6 +90,8 @@ $demoProperties = [
         'description' => '[DEMO LISTING - For project demonstration only] Spacious 3 BHK apartment in gated society with swimming pool, gym, children play area, and clubhouse.',
         'amenities' => 'Lift, Gym, Swimming Pool, Clubhouse, Power Backup, 24x7 Security, Covered Parking',
         'primary_image_url' => 'uploads/properties/demo_chennai_3.jpg',
+        'landlord_name' => 'M. Priya [DEMO MANAGER]',
+        'landlord_phone' => '+91 98401 00003',
         'status' => 'Vacant'
     ],
 
@@ -102,9 +110,11 @@ $demoProperties = [
         'deposit_amount' => 90000.00,
         'furnishing' => 'Semi-Furnished',
         'parking' => 'Covered',
-        'description' => '[DEMO LISTING - For project demonstration only] Elegant 2 BHK apartment in prime T. Nagar. 5 mins walk to Mambalam railway station, shopping arcades and metro.',
-        'amenities' => 'Lift, Power Backup, 24x7 Security, CCTV, Covered Parking, Water Treatment Plant',
+        'description' => '[DEMO LISTING - For project demonstration only] Elegant 2 BHK apartment in prime T. Nagar. 5 mins walk to Mambalam railway station, shopping hubs, and metro station.',
+        'amenities' => 'Lift, Power Backup, 24x7 Security, CCTV, Covered Parking',
         'primary_image_url' => 'uploads/properties/demo_chennai_4.jpg',
+        'landlord_name' => 'A. Venkatesh [DEMO MANAGER]',
+        'landlord_phone' => '+91 98401 00004',
         'status' => 'Vacant'
     ],
     [
@@ -121,9 +131,11 @@ $demoProperties = [
         'deposit_amount' => 57000.00,
         'furnishing' => 'Furnished',
         'parking' => 'Open',
-        'description' => '[DEMO LISTING - For project demonstration only] Fully furnished modern 1 BHK apartment. Complete with AC, smart TV, queen bed, refrigerator, microwave and high-speed Wi-Fi.',
-        'amenities' => 'Fully Furnished, AC, Smart TV, Wi-Fi Ready, Lift, Security, Washing Machine',
+        'description' => '[DEMO LISTING - For project demonstration only] Fully furnished 1 BHK apartment with AC, smart TV, queen bed, refrigerator, microwave and high-speed Wi-Fi.',
+        'amenities' => 'Fully Furnished, AC, Smart TV, Wi-Fi Ready, Lift, Security',
         'primary_image_url' => 'uploads/properties/demo_chennai_5.jpg',
+        'landlord_name' => 'R. Meenakshi [DEMO MANAGER]',
+        'landlord_phone' => '+91 98401 00005',
         'status' => 'Vacant'
     ],
     [
@@ -140,9 +152,11 @@ $demoProperties = [
         'deposit_amount' => 165000.00,
         'furnishing' => 'Semi-Furnished',
         'parking' => 'Covered',
-        'description' => '[DEMO LISTING - For project demonstration only] Ultra-luxury 3 BHK apartment overlooking Panagal Park with marble flooring, modular kitchen, and reserved twin car parking.',
-        'amenities' => 'Twin Covered Parking, Gym, Lift, 100% Power Backup, Security, Piped Gas',
+        'description' => '[DEMO LISTING - For project demonstration only] Ultra-luxury 3 BHK apartment overlooking Panagal Park with Italian marble flooring, false ceiling, and twin car parking.',
+        'amenities' => 'Twin Covered Parking, Gym, Lift, 100% Power Backup, Security, Intercom',
         'primary_image_url' => 'uploads/properties/demo_chennai_6.jpg',
+        'landlord_name' => 'D. Karthik [DEMO MANAGER]',
+        'landlord_phone' => '+91 98401 00006',
         'status' => 'Vacant'
     ],
 
@@ -161,9 +175,11 @@ $demoProperties = [
         'deposit_amount' => 75000.00,
         'furnishing' => 'Semi-Furnished',
         'parking' => 'Covered',
-        'description' => '[DEMO LISTING - For project demonstration only] Serene 2 BHK apartment in prime Shanthi Colony. Proximity to gourmet dining, shopping, hospitals and schools.',
+        'description' => '[DEMO LISTING - For project demonstration only] Serene 2 BHK apartment in prime Shanthi Colony near gourmet dining, shopping avenues, hospitals and top schools.',
         'amenities' => 'Lift, Covered Parking, Security, Power Backup, Garden, Intercom',
         'primary_image_url' => 'uploads/properties/demo_chennai_7.jpg',
+        'landlord_name' => 'V. Rajesh [DEMO MANAGER]',
+        'landlord_phone' => '+91 98401 00007',
         'status' => 'Vacant'
     ],
     [
@@ -180,9 +196,11 @@ $demoProperties = [
         'deposit_amount' => 42000.00,
         'furnishing' => 'Unfurnished',
         'parking' => 'Open',
-        'description' => '[DEMO LISTING - For project demonstration only] Well-maintained 1 BHK flat on 2nd Avenue with separate utility balcony, easy metro access and peaceful surroundings.',
+        'description' => '[DEMO LISTING - For project demonstration only] Well-maintained 1 BHK flat on 2nd Avenue with separate utility balcony, easy metro access and peaceful residential surroundings.',
         'amenities' => '24hr Water, Two Wheeler Parking, Security, Balcony, Rainwater Harvesting',
         'primary_image_url' => 'uploads/properties/demo_chennai_8.jpg',
+        'landlord_name' => 'N. Lakshmi [DEMO MANAGER]',
+        'landlord_phone' => '+91 98401 00008',
         'status' => 'Vacant'
     ],
     [
@@ -202,6 +220,8 @@ $demoProperties = [
         'description' => '[DEMO LISTING - For project demonstration only] Premium fully furnished 3 BHK home near Anna Nagar Tower Park. Features Italian modular kitchen, leather sofas, ACs and high ceilings.',
         'amenities' => 'Fully Furnished, Central AC, Gym, Swimming Pool, Lift, 2 Car Parking, Power Backup',
         'primary_image_url' => 'uploads/properties/demo_chennai_9.jpg',
+        'landlord_name' => 'B. Suresh [DEMO MANAGER]',
+        'landlord_phone' => '+91 98401 00009',
         'status' => 'Vacant'
     ],
 
@@ -220,9 +240,11 @@ $demoProperties = [
         'deposit_amount' => 36000.00,
         'furnishing' => 'Unfurnished',
         'parking' => 'Open',
-        'description' => '[DEMO LISTING - For project demonstration only] Independent 1 BHK ground floor house with garden space, independent borewell, and peaceful residential environment.',
-        'amenities' => 'Private Garden, Independent Borewell, Two Wheeler Parking, Separate EB Meter',
+        'description' => '[DEMO LISTING - For project demonstration only] Independent 1 BHK ground floor house with garden space, independent borewell, and peaceful atmosphere.',
+        'amenities' => 'Private Garden, Independent Borewell, Two Wheeler Parking',
         'primary_image_url' => 'uploads/properties/demo_chennai_10.jpg',
+        'landlord_name' => 'T. Annamalai [DEMO MANAGER]',
+        'landlord_phone' => '+91 98401 00010',
         'status' => 'Vacant'
     ],
     [
@@ -240,8 +262,10 @@ $demoProperties = [
         'furnishing' => 'Semi-Furnished',
         'parking' => 'Covered',
         'description' => '[DEMO LISTING - For project demonstration only] Modern 2 BHK house near Mudichur Road and Outer Ring Road with covered porch, modular kitchen and terrace access.',
-        'amenities' => 'Covered Parking, Private Terrace Access, Inverter Backup, Water Purifier',
+        'amenities' => 'Covered Parking, Private Terrace Access, Inverter Backup',
         'primary_image_url' => 'uploads/properties/demo_chennai_11.jpg',
+        'landlord_name' => 'G. Revathi [DEMO MANAGER]',
+        'landlord_phone' => '+91 98401 00011',
         'status' => 'Vacant'
     ],
     [
@@ -261,6 +285,8 @@ $demoProperties = [
         'description' => '[DEMO LISTING - For project demonstration only] Expansive 3 BHK independent house near lakeside. Features huge living room, 3 attached baths, terrace and covered car parking.',
         'amenities' => 'Private Terrace, Covered Car Parking, 24x7 Security, Garden, Modular Kitchen',
         'primary_image_url' => 'uploads/properties/demo_chennai_12.jpg',
+        'landlord_name' => 'C. Balaji [DEMO MANAGER]',
+        'landlord_phone' => '+91 98401 00012',
         'status' => 'Vacant'
     ],
 
@@ -282,6 +308,8 @@ $demoProperties = [
         'description' => '[DEMO LISTING - For project demonstration only] Independent 2 BHK house with easy access to GST Road and Tambaram Railway Junction. Dedicated covered parking and rainwater harvesting.',
         'amenities' => 'Covered Parking, Rainwater Harvesting, Inverter Wiring, 24hr Water, CCTV',
         'primary_image_url' => 'uploads/properties/demo_chennai_13.jpg',
+        'landlord_name' => 'J. Murugan [DEMO MANAGER]',
+        'landlord_phone' => '+91 98401 00013',
         'status' => 'Vacant'
     ],
     [
@@ -301,6 +329,8 @@ $demoProperties = [
         'description' => '[DEMO LISTING - For project demonstration only] Modern 2 BHK apartment close to MEPZ SEZ, railway station and hospitals. Excellent ventilation and amenities.',
         'amenities' => 'Lift, Power Backup, Gym, 24x7 Security, Covered Parking, Intercom',
         'primary_image_url' => 'uploads/properties/demo_chennai_14.jpg',
+        'landlord_name' => 'E. Sangeetha [DEMO MANAGER]',
+        'landlord_phone' => '+91 98401 00014',
         'status' => 'Vacant'
     ],
     [
@@ -320,6 +350,8 @@ $demoProperties = [
         'description' => '[DEMO LISTING - For project demonstration only] Budget-friendly 1 BHK home close to Madras Christian College (MCC) and bus stop. Ideal for students and young couples.',
         'amenities' => '24hr Water, Two Wheeler Parking, Separate EB Meter, Peaceful Neighborhood',
         'primary_image_url' => 'uploads/properties/demo_chennai_15.jpg',
+        'landlord_name' => 'P. Muthukumar [DEMO MANAGER]',
+        'landlord_phone' => '+91 98401 00015',
         'status' => 'Vacant'
     ]
 ];
@@ -330,11 +362,11 @@ $cleanStmt->execute();
 
 $insertSql = "
     INSERT INTO properties (
-        landlord_id, title, address, city, unit_number, property_type,
+        landlord_id, landlord_name, landlord_phone, title, address, city, unit_number, property_type,
         bhk, bathrooms, area_sqft, rent_amount, deposit_amount,
         furnishing, parking, description, amenities, primary_image_url, status, is_demo
     ) VALUES (
-        :landlord_id, :title, :address, :city, :unit_number, :property_type,
+        :landlord_id, :landlord_name, :landlord_phone, :title, :address, :city, :unit_number, :property_type,
         :bhk, :bathrooms, :area_sqft, :rent_amount, :deposit_amount,
         :furnishing, :parking, :description, :amenities, :primary_image_url, :status, 1
     )
@@ -346,6 +378,8 @@ $insertedCount = 0;
 foreach ($demoProperties as $prop) {
     $stmt->execute([
         'landlord_id' => 1,
+        'landlord_name' => $prop['landlord_name'],
+        'landlord_phone' => $prop['landlord_phone'],
         'title' => $prop['title'],
         'address' => $prop['address'],
         'city' => $prop['city'],
@@ -366,4 +400,4 @@ foreach ($demoProperties as $prop) {
     $insertedCount++;
 }
 
-echo "Successfully seeded {$insertedCount} Chennai demo rental properties into database.\n";
+echo "Successfully seeded {$insertedCount} Chennai demo rental properties with manager details into database.\n";

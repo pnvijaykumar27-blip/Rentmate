@@ -39,8 +39,17 @@ $address = isset($input['address']) ? trim($input['address']) : null;
 $city = isset($input['city']) ? trim($input['city']) : null;
 $rentAmount = isset($input['rent_amount']) ? (float)$input['rent_amount'] : null;
 $depositAmount = isset($input['deposit_amount']) ? (float)$input['deposit_amount'] : null;
-$status = isset($input['status']) && in_array($input['status'], ['Occupied', 'Vacant', 'Maintenance'], true) ? $input['status'] : null;
+$statusRaw = isset($input['status']) ? trim((string)$input['status']) : null;
+if ($statusRaw === 'Available') {
+    $statusRaw = 'Vacant';
+}
+$status = ($statusRaw !== null && in_array($statusRaw, ['Occupied', 'Vacant', 'Maintenance', 'Unlisted'], true)) ? $statusRaw : null;
 $description = isset($input['description']) ? trim($input['description']) : null;
+$bhk = isset($input['bhk']) ? (int)$input['bhk'] : null;
+$bathrooms = isset($input['bathrooms']) ? (int)$input['bathrooms'] : null;
+$areaSqFt = isset($input['area_sqft']) ? (float)$input['area_sqft'] : null;
+$furnishing = isset($input['furnishing']) ? trim((string)$input['furnishing']) : null;
+$parking = isset($input['parking']) ? trim((string)$input['parking']) : null;
 
 $uploadedImageUrl = null;
 $file = $_FILES['photo'] ?? $_FILES['image'] ?? null;
@@ -78,7 +87,30 @@ if ($rentAmount !== null) { $updates[] = "rent_amount = :rent_amount"; $params['
 if ($depositAmount !== null) { $updates[] = "deposit_amount = :deposit_amount"; $params['deposit_amount'] = $depositAmount; }
 if ($status !== null) { $updates[] = "status = :status"; $params['status'] = $status; }
 if ($description !== null) { $updates[] = "description = :description"; $params['description'] = $description; }
+if ($bhk !== null && $bhk > 0) { $updates[] = "bhk = :bhk"; $params['bhk'] = $bhk; }
+if ($bathrooms !== null && $bathrooms > 0) { $updates[] = "bathrooms = :bathrooms"; $params['bathrooms'] = $bathrooms; }
+if ($areaSqFt !== null && $areaSqFt > 0) { $updates[] = "area_sqft = :area_sqft"; $params['area_sqft'] = $areaSqFt; }
+if ($furnishing !== null && $furnishing !== '') { $updates[] = "furnishing = :furnishing"; $params['furnishing'] = $furnishing; }
+if ($parking !== null && $parking !== '') { $updates[] = "parking = :parking"; $params['parking'] = $parking; }
 if ($uploadedImageUrl !== null) { $updates[] = "primary_image_url = :primary_image_url"; $params['primary_image_url'] = $uploadedImageUrl; }
+
+$landlordName = isset($input['landlord_name']) ? trim($input['landlord_name']) : null;
+$landlordPhone = isset($input['landlord_phone']) ? trim($input['landlord_phone']) : null;
+
+if ($landlordName !== null && $landlordName !== '') {
+    $updates[] = "landlord_name = :landlord_name";
+    $params['landlord_name'] = $landlordName;
+}
+
+if ($landlordPhone !== null && $landlordPhone !== '') {
+    $cleanPhone = preg_replace('/[^0-9+]/', '', $landlordPhone);
+    $digits = preg_replace('/[^0-9]/', '', $cleanPhone);
+    if (strlen($digits) < 10 || strlen($digits) > 13) {
+        send_error('Manager phone number must be a valid 10-digit mobile number.', 400);
+    }
+    $updates[] = "landlord_phone = :landlord_phone";
+    $params['landlord_phone'] = $cleanPhone;
+}
 
 if (empty($updates)) {
     send_error('No update fields provided.', 400);

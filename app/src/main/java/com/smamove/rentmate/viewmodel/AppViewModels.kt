@@ -11,7 +11,9 @@ import com.smamove.rentmate.model.*
 import com.smamove.rentmate.repository.*
 import okhttp3.MultipartBody
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -30,8 +32,8 @@ class AuthViewModel : ViewModel() {
         AuthRepository.clearMessages()
     }
 
-    suspend fun login(email: String, password: String): Result<User> {
-        return AuthRepository.loginAsync(email, password)
+    suspend fun login(email: String, password: String, role: String? = null): Result<User> {
+        return AuthRepository.loginAsync(email, password, role)
     }
 
     suspend fun signUp(name: String, email: String, phone: String, role: UserRole, password: String): Result<User> {
@@ -156,6 +158,31 @@ class PropertyViewModel : ViewModel() {
         return PropertyRepository.deleteProperty(propertyId)
     }
 
+    suspend fun updateProperty(
+        id: Int,
+        title: String,
+        address: String,
+        city: String,
+        rentAmount: Double,
+        depositAmount: Double,
+        bhk: Int,
+        bathrooms: Int,
+        areaSqFt: Double,
+        furnishing: String,
+        parking: String,
+        description: String,
+        status: String,
+        landlordName: String,
+        landlordPhone: String,
+        photoPart: okhttp3.MultipartBody.Part? = null
+    ): Result<Boolean> {
+        return PropertyRepository.updateProperty(
+            id, title, address, city, rentAmount, depositAmount,
+            bhk, bathrooms, areaSqFt, furnishing, parking,
+            description, status, landlordName, landlordPhone, photoPart
+        )
+    }
+
     suspend fun addProperty(
         name: String,
         address: String,
@@ -170,9 +197,134 @@ class PropertyViewModel : ViewModel() {
 class TenantViewModel : ViewModel() {
     val tenantsList: List<Tenant> get() = TenantRepository.tenants
     val tenants: StateFlow<List<Tenant>> = TenantRepository.tenantsFlow
+    val summary: StateFlow<TenantSummary> = TenantRepository.summaryFlow
+    val isLoading: StateFlow<Boolean> = TenantRepository.isLoadingFlow
+    val error: StateFlow<String?> = TenantRepository.errorFlow
 
-    fun refresh() {
-        TenantRepository.fetchTenants()
+    private val _selectedTenantDetail = MutableStateFlow<TenantDetail?>(null)
+    val selectedTenantDetail: StateFlow<TenantDetail?> = _selectedTenantDetail.asStateFlow()
+
+    private val _isDetailLoading = MutableStateFlow(false)
+    val isDetailLoading: StateFlow<Boolean> = _isDetailLoading.asStateFlow()
+
+    private val _isSubmitting = MutableStateFlow(false)
+    val isSubmitting: StateFlow<Boolean> = _isSubmitting.asStateFlow()
+
+    private val _actionMessage = MutableStateFlow<String?>(null)
+    val actionMessage: StateFlow<String?> = _actionMessage.asStateFlow()
+
+    private val _generatedInvitation = MutableStateFlow<InvitationInfo?>(null)
+    val generatedInvitation: StateFlow<InvitationInfo?> = _generatedInvitation.asStateFlow()
+
+    fun refresh(search: String? = null, status: String? = null, force: Boolean = false) {
+        TenantRepository.fetchTenants(search = search, status = status, force = force)
+    }
+
+    fun addTenant(
+        name: String,
+        phone: String,
+        email: String,
+        propertyId: Int,
+        monthlyRent: Double,
+        securityDeposit: Double,
+        moveInDate: String,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            val res = TenantRepository.addTenant(name, phone, email, propertyId, monthlyRent, securityDeposit, moveInDate)
+            _isSubmitting.value = false
+            res.onSuccess {
+                _actionMessage.value = "Tenant added and assigned successfully!"
+                onSuccess()
+            }.onFailure { e ->
+                onError(e.message ?: "Failed to add tenant")
+            }
+        }
+    }
+
+    fun updateTenant(
+        leaseId: Int,
+        tenantId: Int,
+        name: String,
+        phone: String,
+        email: String,
+        monthlyRent: Double,
+        securityDeposit: Double,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            val res = TenantRepository.updateTenant(leaseId, tenantId, name, phone, email, monthlyRent, securityDeposit)
+            _isSubmitting.value = false
+            res.onSuccess {
+                _actionMessage.value = "Tenant details updated!"
+                loadTenantDetails(tenantId.toString(), leaseId.toString())
+                onSuccess()
+            }.onFailure { e ->
+                onError(e.message ?: "Failed to update tenant")
+            }
+        }
+    }
+
+    fun deleteTenant(
+        leaseId: Int,
+        tenantId: Int,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            val res = TenantRepository.deleteTenant(leaseId, tenantId)
+            _isSubmitting.value = false
+            res.onSuccess {
+                _actionMessage.value = "Tenant assignment removed."
+                onSuccess()
+            }.onFailure { e ->
+                onError(e.message ?: "Failed to remove tenant")
+            }
+        }
+    }
+
+    fun loadTenantDetails(tenantId: String?, leaseId: String?) {
+        viewModelScope.launch {
+            _isDetailLoading.value = true
+            val res = TenantRepository.getTenantDetails(tenantId, leaseId)
+            _isDetailLoading.value = false
+            res.onSuccess { detail ->
+                _selectedTenantDetail.value = detail
+            }.onFailure { e ->
+                _actionMessage.value = e.message ?: "Failed to load tenant details"
+            }
+        }
+    }
+
+    fun generateInvitation(
+        propertyId: Int,
+        monthlyRent: Double? = null,
+        depositAmount: Double? = null,
+        onError: (String) -> Unit
+    ) {
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            val res = TenantRepository.generateInvitation(propertyId, monthlyRent, depositAmount)
+            _isSubmitting.value = false
+            res.onSuccess { info ->
+                _generatedInvitation.value = info
+            }.onFailure { e ->
+                onError(e.message ?: "Failed to generate invitation code")
+            }
+        }
+    }
+
+    fun clearActionMessage() {
+        _actionMessage.value = null
+    }
+
+    fun clearInvitation() {
+        _generatedInvitation.value = null
     }
 }
 
@@ -224,6 +376,12 @@ class ChatViewModel : ViewModel() {
     val messages: StateFlow<List<ChatMessage>> = ChatRepository.messages
     val conversations: List<Conversation> get() = ChatRepository.conversations
     val conversationsFlow: StateFlow<List<Conversation>> = ChatRepository.conversationsFlow
+    val activeChatTitle: StateFlow<String?> = ChatRepository.activeChatTitle
+    val sendError: StateFlow<String?> = ChatRepository.sendError
+
+    fun setActiveConversation(conversationId: String?, title: String? = null) {
+        ChatRepository.setActiveConversation(conversationId, title)
+    }
 
     fun refreshMessages(conversationId: String? = null) {
         ChatRepository.fetchMessages(conversationId)
@@ -233,8 +391,17 @@ class ChatViewModel : ViewModel() {
         ChatRepository.fetchConversations()
     }
 
-    fun sendMessage(text: String, conversationId: String = "1") {
-        ChatRepository.sendMessage(text, conversationId)
+    fun sendMessage(
+        text: String,
+        conversationId: String? = null,
+        propertyId: Int? = null,
+        onResult: ((Boolean, String?) -> Unit)? = null
+    ) {
+        ChatRepository.sendMessage(text, conversationId, propertyId, onResult)
+    }
+
+    fun clearSendError() {
+        ChatRepository.clearSendError()
     }
 }
 

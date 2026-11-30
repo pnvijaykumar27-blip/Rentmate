@@ -45,6 +45,8 @@ CREATE TABLE IF NOT EXISTS `user_tokens` (
 CREATE TABLE IF NOT EXISTS `properties` (
     `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     `landlord_id` INT UNSIGNED NOT NULL,
+    `landlord_name` VARCHAR(150) DEFAULT NULL,
+    `landlord_phone` VARCHAR(20) DEFAULT NULL,
     `title` VARCHAR(200) NOT NULL,
     `address` VARCHAR(255) NOT NULL,
     `city` VARCHAR(100) NOT NULL,

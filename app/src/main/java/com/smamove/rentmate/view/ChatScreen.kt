@@ -40,6 +40,9 @@ fun ChatScreen(
     messages: List<ChatMessage>,
     userRole: UserRole,
     user: User = User(),
+    activeChatTitle: String? = null,
+    sendError: String? = null,
+    onClearError: () -> Unit = {},
     onSendMessage: (String) -> Unit,
     onPollMessages: () -> Unit = {},
     onBackClick: () -> Unit,
@@ -64,7 +67,9 @@ fun ChatScreen(
         }
     }
 
-    val otherPartyName = if (userRole == UserRole.TENANT) {
+    val otherPartyName = if (!activeChatTitle.isNullOrBlank()) {
+        activeChatTitle
+    } else if (userRole == UserRole.TENANT) {
         user.landlordName.ifBlank { "Landlord" }
     } else {
         "Tenant"
@@ -306,11 +311,31 @@ fun ChatScreen(
                 }
             }
 
+            if (!sendError.isNullOrBlank()) {
+                Surface(
+                    color = Color(0xFFFFEBEE),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(sendError, color = Color(0xFFC62828), fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        TextButton(onClick = onClearError) {
+                            Text("Dismiss", color = Color(0xFFC62828), fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+
             // Input Bar
             Surface(
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .imePadding()
             ) {
                 Row(
                     modifier = Modifier

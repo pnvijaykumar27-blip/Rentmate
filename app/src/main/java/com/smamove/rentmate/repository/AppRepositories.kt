@@ -73,17 +73,18 @@ object AuthRepository {
         _currentUser.value = _currentUser.value.copy(role = role)
     }
 
-    suspend fun loginAsync(email: String, password: String): Result<User> {
+    suspend fun loginAsync(email: String, password: String, role: String? = null): Result<User> {
         return withContext(Dispatchers.IO) {
             _isLoading.value = true
             _errorMessage.value = null
             _successMessage.value = null
             try {
-                val cleanEmail = email.trim().lowercase()
+                val cleanIdentifier = email.trim()
                 val response = ApiClient.apiService.login(
                     LoginRequest(
-                        email = cleanEmail,
-                        password = password
+                        email = cleanIdentifier,
+                        password = password,
+                        role = role
                     )
                 )
 
@@ -106,7 +107,7 @@ object AuthRepository {
                         monthlyRent = u.monthlyRent ?: "₹0",
                         leaseEnds = u.leaseEnds ?: "",
                         landlordName = u.landlordName ?: "",
-                        profileImage = if (!u.profileImage.isNullOrBlank()) u.profileImage else _currentUser.value.profileImage,
+                        profileImage = u.profileImage ?: "",
                         latitude = u.latitude,
                         longitude = u.longitude,
                         city = u.city ?: "",
@@ -279,7 +280,7 @@ object AuthRepository {
                             monthlyRent = u.monthlyRent ?: _currentUser.value.monthlyRent,
                             leaseEnds = u.leaseEnds ?: _currentUser.value.leaseEnds,
                             landlordName = u.landlordName ?: _currentUser.value.landlordName,
-                            profileImage = if (!u.profileImage.isNullOrBlank()) u.profileImage else _currentUser.value.profileImage,
+                            profileImage = u.profileImage ?: "",
                             latitude = u.latitude ?: _currentUser.value.latitude,
                             longitude = u.longitude ?: _currentUser.value.longitude,
                             city = u.city ?: _currentUser.value.city,
@@ -1256,6 +1257,77 @@ object PropertyRepository {
             }
         }
     }
+
+    suspend fun updateProperty(
+        id: Int,
+        title: String,
+        address: String,
+        city: String,
+        rentAmount: Double,
+        depositAmount: Double,
+        bhk: Int,
+        bathrooms: Int,
+        areaSqFt: Double,
+        furnishing: String,
+        parking: String,
+        description: String,
+        status: String,
+        landlordName: String,
+        landlordPhone: String,
+        photoPart: MultipartBody.Part? = null
+    ): Result<Boolean> = withContext(Dispatchers.IO) {
+        try {
+            val response = if (photoPart != null) {
+                val textType = "text/plain".toMediaTypeOrNull()
+                val parts = mapOf(
+                    "id" to id.toString().toRequestBody(textType),
+                    "title" to title.trim().toRequestBody(textType),
+                    "address" to address.trim().toRequestBody(textType),
+                    "city" to city.trim().toRequestBody(textType),
+                    "rent_amount" to rentAmount.toString().toRequestBody(textType),
+                    "deposit_amount" to depositAmount.toString().toRequestBody(textType),
+                    "bhk" to bhk.toString().toRequestBody(textType),
+                    "bathrooms" to bathrooms.toString().toRequestBody(textType),
+                    "area_sqft" to areaSqFt.toString().toRequestBody(textType),
+                    "furnishing" to furnishing.trim().toRequestBody(textType),
+                    "parking" to parking.trim().toRequestBody(textType),
+                    "description" to description.trim().toRequestBody(textType),
+                    "status" to status.trim().toRequestBody(textType),
+                    "landlord_name" to landlordName.trim().toRequestBody(textType),
+                    "landlord_phone" to landlordPhone.trim().toRequestBody(textType)
+                )
+                ApiClient.apiService.updatePropertyMultipart(parts, photoPart)
+            } else {
+                ApiClient.apiService.updateProperty(
+                    UpdatePropertyRequest(
+                        id = id,
+                        title = title.trim(),
+                        address = address.trim(),
+                        city = city.trim(),
+                        rentAmount = rentAmount,
+                        depositAmount = depositAmount,
+                        bhk = bhk,
+                        bathrooms = bathrooms,
+                        areaSqFt = areaSqFt,
+                        furnishing = furnishing.trim(),
+                        parking = parking.trim(),
+                        description = description.trim(),
+                        status = status.trim(),
+                        landlordName = landlordName.trim(),
+                        landlordPhone = landlordPhone.trim()
+                    )
+                )
+            }
+            if (response.isSuccessful && response.body()?.status == "success") {
+                fetchProperties(force = true)
+                Result.success(true)
+            } else {
+                Result.failure(Exception(response.body()?.message ?: "Failed to update property"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
 }
 
 object TenantRepository {
@@ -1265,33 +1337,285 @@ object TenantRepository {
     val tenantsFlow: StateFlow<List<Tenant>> = _tenantsFlow.asStateFlow()
     val tenants: List<Tenant> get() = _tenantsFlow.value
 
+    private val _summaryFlow = MutableStateFlow(TenantSummary())
+    val summaryFlow: StateFlow<TenantSummary> = _summaryFlow.asStateFlow()
+
+    private val _isLoadingFlow = MutableStateFlow(false)
+    val isLoadingFlow: StateFlow<Boolean> = _isLoadingFlow.asStateFlow()
+
+    private val _errorFlow = MutableStateFlow<String?>(null)
+    val errorFlow: StateFlow<String?> = _errorFlow.asStateFlow()
+
+    private var lastQueryKey: String? = null
+    private var lastFetchTime: Long = 0L
+
     fun clear() {
         _tenantsFlow.value = emptyList()
+        _summaryFlow.value = TenantSummary()
+        _errorFlow.value = null
+        lastQueryKey = null
+        lastFetchTime = 0L
     }
 
-    fun fetchTenants() {
+    fun fetchTenants(search: String? = null, status: String? = null, force: Boolean = false) {
+        val queryKey = "${search.orEmpty()}|${status.orEmpty()}"
+        val now = System.currentTimeMillis()
+        if (!force && queryKey == lastQueryKey && (now - lastFetchTime) < 15_000L && _tenantsFlow.value.isNotEmpty()) {
+            return
+        }
+        lastQueryKey = queryKey
+        _isLoadingFlow.value = true
+        _errorFlow.value = null
+
         scope.launch {
             try {
-                val response = ApiClient.apiService.getTenants()
+                val response = ApiClient.apiService.getTenants(
+                    search = search?.takeIf { it.isNotBlank() },
+                    status = status?.takeIf { it.isNotBlank() && it != "All" }
+                )
                 if (response.isSuccessful && response.body()?.status == "success") {
-                    val list = response.body()?.data?.tenants
-                    if (list != null) {
-                        _tenantsFlow.value = list.map { dto ->
-                            Tenant(
-                                id = dto.id,
-                                initials = dto.initials,
-                                name = dto.name,
-                                propertyDetails = dto.propertyDetails,
-                                phone = dto.phone,
-                                status = dto.status,
-                                leaseEnds = dto.leaseEnds
-                            )
-                        }
+                    val data = response.body()?.data
+                    data?.summary?.let { s ->
+                        _summaryFlow.value = TenantSummary(
+                            totalActive = s.totalActive,
+                            paidCount = s.paidCount,
+                            pendingCount = s.pendingCount,
+                            overdueCount = s.overdueCount
+                        )
                     }
+                    val list = data?.tenants ?: emptyList()
+                    _tenantsFlow.value = list.map { dto ->
+                        Tenant(
+                            id = dto.id,
+                            initials = dto.initials,
+                            name = dto.name,
+                            propertyDetails = dto.propertyDetails,
+                            phone = dto.phone,
+                            status = dto.status,
+                            leaseEnds = dto.leaseEnds,
+                            leaseId = dto.leaseId ?: "",
+                            email = dto.email ?: "",
+                            profileImage = dto.profileImage ?: "",
+                            propertyId = dto.propertyId ?: "",
+                            propertyName = dto.propertyName ?: "",
+                            unitNumber = dto.unitNumber ?: "",
+                            monthlyRent = dto.monthlyRent ?: 0.0,
+                            depositAmount = dto.depositAmount ?: 0.0,
+                            joiningDate = dto.joiningDate ?: "",
+                            agreementStatus = dto.agreementStatus ?: "Active"
+                        )
+                    }
+                    lastFetchTime = System.currentTimeMillis()
+                } else {
+                    _errorFlow.value = response.body()?.message ?: "Failed to load tenants"
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "Tenant fetch failed", e)
+                _errorFlow.value = "Network error: ${e.localizedMessage ?: "Unable to fetch tenants"}"
+            } finally {
+                _isLoadingFlow.value = false
             }
+        }
+    }
+
+    suspend fun addTenant(
+        name: String,
+        phone: String,
+        email: String,
+        propertyId: Int,
+        monthlyRent: Double,
+        securityDeposit: Double,
+        moveInDate: String
+    ): Result<Boolean> = withContext(Dispatchers.IO) {
+        try {
+            val req = AddTenantRequest(
+                name = name.trim(),
+                phone = phone.trim(),
+                email = email.trim(),
+                propertyId = propertyId,
+                monthlyRent = monthlyRent,
+                securityDeposit = securityDeposit,
+                moveInDate = moveInDate.trim()
+            )
+            val response = ApiClient.apiService.addTenant(req)
+            if (response.isSuccessful && response.body()?.status == "success") {
+                fetchTenants(force = true)
+                PropertyRepository.fetchProperties(force = true)
+                Result.success(true)
+            } else {
+                val err = parseApiError(response.errorBody()?.string(), response.body()?.message ?: "Failed to add tenant")
+                Result.failure(Exception(err))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun updateTenant(
+        leaseId: Int,
+        tenantId: Int,
+        name: String,
+        phone: String,
+        email: String,
+        monthlyRent: Double,
+        securityDeposit: Double
+    ): Result<Boolean> = withContext(Dispatchers.IO) {
+        try {
+            val req = UpdateTenantRequest(
+                leaseId = leaseId,
+                tenantId = tenantId,
+                name = name.trim(),
+                phone = phone.trim(),
+                email = email.trim(),
+                monthlyRent = monthlyRent,
+                securityDeposit = securityDeposit
+            )
+            val response = ApiClient.apiService.updateTenant(req)
+            if (response.isSuccessful && response.body()?.status == "success") {
+                fetchTenants(force = true)
+                Result.success(true)
+            } else {
+                val err = parseApiError(response.errorBody()?.string(), response.body()?.message ?: "Failed to update tenant")
+                Result.failure(Exception(err))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deleteTenant(leaseId: Int, tenantId: Int): Result<Boolean> = withContext(Dispatchers.IO) {
+        try {
+            val response = ApiClient.apiService.deleteTenant(DeleteTenantRequest(leaseId, tenantId))
+            if (response.isSuccessful && response.body()?.status == "success") {
+                fetchTenants(force = true)
+                PropertyRepository.fetchProperties(force = true)
+                Result.success(true)
+            } else {
+                val err = parseApiError(response.errorBody()?.string(), response.body()?.message ?: "Failed to remove tenant")
+                Result.failure(Exception(err))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun getTenantDetails(tenantId: String?, leaseId: String?): Result<TenantDetail> = withContext(Dispatchers.IO) {
+        try {
+            val response = ApiClient.apiService.getTenantDetails(tenantId = tenantId, leaseId = leaseId)
+            if (response.isSuccessful && response.body()?.status == "success") {
+                val d = response.body()?.data ?: return@withContext Result.failure(Exception("Empty details"))
+                Result.success(
+                    TenantDetail(
+                        id = d.id,
+                        leaseId = d.leaseId,
+                        name = d.name,
+                        email = d.email,
+                        phone = d.phone,
+                        profileImage = d.profileImage ?: "",
+                        propertyId = d.propertyId,
+                        propertyName = d.propertyName,
+                        propertyAddress = d.propertyAddress,
+                        propertyCity = d.propertyCity,
+                        unitNumber = d.unitNumber ?: "",
+                        landlordName = d.landlordName ?: "",
+                        landlordPhone = d.landlordPhone ?: "",
+                        monthlyRent = d.monthlyRent,
+                        depositAmount = d.depositAmount,
+                        joiningDate = d.joiningDate,
+                        leaseEnds = d.leaseEnds,
+                        agreementStatus = d.agreementStatus,
+                        payments = d.payments.map { p ->
+                            TenantPaymentRecord(p.id, p.amount, p.dueDate, p.paidDate ?: "", p.status, p.method ?: "")
+                        },
+                        maintenanceRequests = d.maintenanceRequests.map { m ->
+                            TenantMaintenanceRecord(m.id, m.title, m.description ?: "", m.status, m.priority ?: "Medium", m.createdAt)
+                        }
+                    )
+                )
+            } else {
+                val err = parseApiError(response.errorBody()?.string(), response.body()?.message ?: "Failed to load details")
+                Result.failure(Exception(err))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun generateInvitation(propertyId: Int, monthlyRent: Double? = null, depositAmount: Double? = null): Result<InvitationInfo> =
+        withContext(Dispatchers.IO) {
+            try {
+                val response = ApiClient.apiService.generateInvitation(
+                    GenerateInvitationRequest(propertyId, monthlyRent, depositAmount)
+                )
+                if (response.isSuccessful && response.body()?.status == "success") {
+                    val d = response.body()?.data ?: return@withContext Result.failure(Exception("No code returned"))
+                    Result.success(
+                        InvitationInfo(
+                            invitationCode = d.invitationCode,
+                            propertyId = d.propertyId,
+                            propertyTitle = d.propertyTitle,
+                            monthlyRent = d.monthlyRent ?: 0.0,
+                            depositAmount = d.depositAmount ?: 0.0,
+                            expiresAt = d.expiresAt ?: ""
+                        )
+                    )
+                } else {
+                    val err = parseApiError(response.errorBody()?.string(), response.body()?.message ?: "Failed to generate code")
+                    Result.failure(Exception(err))
+                }
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+
+    suspend fun verifyInvitation(code: String): Result<InvitationInfo> = withContext(Dispatchers.IO) {
+        try {
+            val response = ApiClient.apiService.verifyInvitation(code.trim())
+            if (response.isSuccessful && response.body()?.status == "success") {
+                val d = response.body()?.data ?: return@withContext Result.failure(Exception("Invalid code"))
+                Result.success(
+                    InvitationInfo(
+                        invitationCode = d.invitationCode,
+                        propertyId = d.propertyId,
+                        propertyTitle = d.propertyTitle,
+                        propertyAddress = d.propertyAddress ?: "",
+                        landlordName = d.landlordName ?: "",
+                        monthlyRent = d.monthlyRent ?: 0.0,
+                        depositAmount = d.depositAmount ?: 0.0
+                    )
+                )
+            } else {
+                val err = parseApiError(response.errorBody()?.string(), response.body()?.message ?: "Invalid invitation code")
+                Result.failure(Exception(err))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun assignTenantWithCode(code: String): Result<Boolean> = withContext(Dispatchers.IO) {
+        try {
+            val response = ApiClient.apiService.assignTenant(AssignTenantRequest(invitationCode = code.trim()))
+            if (response.isSuccessful && response.body()?.status == "success") {
+                PropertyRepository.fetchProperties(force = true)
+                Result.success(true)
+            } else {
+                val err = parseApiError(response.errorBody()?.string(), response.body()?.message ?: "Failed to join property")
+                Result.failure(Exception(err))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    private fun parseApiError(rawError: String?, fallback: String): String {
+        return try {
+            if (!rawError.isNullOrBlank()) {
+                val parsed = Gson().fromJson(rawError, ApiResponse::class.java)
+                parsed?.message ?: fallback
+            } else fallback
+        } catch (e: Exception) {
+            fallback
         }
     }
 }
@@ -1568,9 +1892,30 @@ object ChatRepository {
     val conversationsFlow: StateFlow<List<Conversation>> = conversationsListFlow.asStateFlow()
     val conversations: List<Conversation> get() = conversationsListFlow.value
 
+    private val _activeConversationId = MutableStateFlow<String?>(null)
+    val activeConversationId: StateFlow<String?> = _activeConversationId.asStateFlow()
+
+    private val _activeChatTitle = MutableStateFlow<String?>(null)
+    val activeChatTitle: StateFlow<String?> = _activeChatTitle.asStateFlow()
+
+    private val _sendError = MutableStateFlow<String?>(null)
+    val sendError: StateFlow<String?> = _sendError.asStateFlow()
+
+    fun setActiveConversation(conversationId: String?, title: String? = null) {
+        _activeConversationId.value = conversationId
+        if (!title.isNullOrBlank()) _activeChatTitle.value = title
+    }
+
+    fun clearSendError() {
+        _sendError.value = null
+    }
+
     fun clear() {
         messagesList.value = emptyList()
         conversationsListFlow.value = emptyList()
+        _activeConversationId.value = null
+        _activeChatTitle.value = null
+        _sendError.value = null
     }
 
     fun fetchConversations() {
@@ -1600,11 +1945,17 @@ object ChatRepository {
     }
 
     fun fetchMessages(conversationId: String? = null) {
+        val targetId = conversationId ?: _activeConversationId.value
+        if (!conversationId.isNullOrBlank()) {
+            _activeConversationId.value = conversationId
+        }
         scope.launch {
             try {
-                val response = ApiClient.apiService.getMessages(conversationId)
+                val response = ApiClient.apiService.getMessages(targetId)
                 if (response.isSuccessful && response.body()?.status == "success") {
-                    val list = response.body()?.data?.messages
+                    val data = response.body()?.data
+                    data?.conversationId?.let { _activeConversationId.value = it.toString() }
+                    val list = data?.messages
                     if (list != null) {
                         messagesList.value = list.map { dto ->
                             ChatMessage(
@@ -1624,22 +1975,44 @@ object ChatRepository {
         }
     }
 
-    fun sendMessage(text: String, conversationId: String = "1") {
+    fun sendMessage(
+        text: String,
+        conversationId: String? = null,
+        propertyId: Int? = null,
+        onResult: ((Boolean, String?) -> Unit)? = null
+    ) {
         if (text.isBlank()) return
+        val targetConvId = conversationId?.toIntOrNull() ?: _activeConversationId.value?.toIntOrNull() ?: 0
+        _sendError.value = null
         scope.launch {
             try {
                 val response = ApiClient.apiService.sendMessage(
                     SendMessageRequest(
-                        conversationId = conversationId.toIntOrNull() ?: 1,
-                        text = text.trim()
+                        conversationId = targetConvId,
+                        text = text.trim(),
+                        propertyId = propertyId
                     )
                 )
                 if (response.isSuccessful && response.body()?.status == "success") {
-                    fetchMessages(conversationId)
+                    fetchMessages(if (targetConvId > 0) targetConvId.toString() else null)
                     fetchConversations()
+                    withContext(Dispatchers.Main) {
+                        onResult?.invoke(true, null)
+                    }
+                } else {
+                    val errMsg = response.body()?.message ?: "Failed to send message (${response.code()})"
+                    _sendError.value = errMsg
+                    withContext(Dispatchers.Main) {
+                        onResult?.invoke(false, errMsg)
+                    }
                 }
             } catch (e: Exception) {
+                val errMsg = e.localizedMessage ?: "Network error sending message"
                 Log.w(TAG, "Send message failed", e)
+                _sendError.value = errMsg
+                withContext(Dispatchers.Main) {
+                    onResult?.invoke(false, errMsg)
+                }
             }
         }
     }

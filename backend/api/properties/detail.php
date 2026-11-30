@@ -18,7 +18,10 @@ if ($id <= 0) {
 $pdo = Database::getConnection();
 
 $stmt = $pdo->prepare("
-    SELECT p.*, u.name AS landlord_name, u.email AS landlord_email, u.phone AS landlord_phone
+    SELECT p.*,
+           COALESCE(NULLIF(TRIM(p.landlord_name), ''), u.name, 'Rajesh Mehta') AS resolved_landlord_name,
+           COALESCE(NULLIF(TRIM(p.landlord_phone), ''), u.phone, '+91 98230 11223') AS resolved_landlord_phone,
+           u.email AS landlord_email
     FROM properties p
     LEFT JOIN users u ON p.landlord_id = u.id
     WHERE p.id = :id
@@ -67,11 +70,13 @@ $response = [
     'parking' => $property['parking'] ?? 'Covered',
     'amenities' => $property['amenities'] ?? 'Lift, Power Backup, 24x7 Security',
     'isDemo' => (bool)($property['is_demo'] ?? 0),
+    'landlordName' => $property['resolved_landlord_name'] ?? 'Rajesh Mehta',
+    'landlordPhone' => $property['resolved_landlord_phone'] ?? '+91 98230 11223',
     'landlord' => [
         'id' => (int)$property['landlord_id'],
-        'name' => $property['landlord_name'] ?? 'Rajesh Mehta',
+        'name' => $property['resolved_landlord_name'] ?? 'Rajesh Mehta',
         'email' => $property['landlord_email'] ?? 'rajesh@rentmate.ai',
-        'phone' => $property['landlord_phone'] ?? '+91 98230 11223'
+        'phone' => $property['resolved_landlord_phone'] ?? '+91 98230 11223'
     ],
     'activeTenant' => $activeLease ? [
         'id' => (int)$activeLease['tenant_id'],

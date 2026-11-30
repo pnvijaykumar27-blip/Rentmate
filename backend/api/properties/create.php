@@ -22,6 +22,23 @@ $rentAmount = (float)($input['rent_amount'] ?? 0);
 $depositAmount = (float)($input['deposit_amount'] ?? 0);
 $description = trim($input['description'] ?? '');
 $status = in_array($input['status'] ?? '', ['Occupied', 'Vacant', 'Maintenance'], true) ? $input['status'] : 'Vacant';
+$landlordName = trim($input['landlord_name'] ?? '');
+$landlordPhone = trim($input['landlord_phone'] ?? '');
+
+if (empty($landlordName)) {
+    $landlordName = $currentUser['name'] ?? 'Rajesh Mehta';
+}
+
+if (!empty($landlordPhone)) {
+    $cleanPhone = preg_replace('/[^0-9+]/', '', $landlordPhone);
+    $digits = preg_replace('/[^0-9]/', '', $cleanPhone);
+    if (strlen($digits) < 10 || strlen($digits) > 13) {
+        send_error('Manager phone number must be a valid 10-digit mobile number.', 400);
+    }
+    $landlordPhone = $cleanPhone;
+} else {
+    $landlordPhone = $currentUser['phone'] ?? '+91 98230 11223';
+}
 
 if (empty($title) || empty($address) || empty($city) || $rentAmount <= 0) {
     send_error('Title, address, city, and a positive rent amount are required.', 400);
@@ -73,11 +90,13 @@ try {
     $pdo->beginTransaction();
 
     $stmt = $pdo->prepare("
-        INSERT INTO properties (landlord_id, title, address, city, unit_number, rent_amount, deposit_amount, description, status, primary_image_url)
-        VALUES (:landlord_id, :title, :address, :city, :unit_number, :rent_amount, :deposit_amount, :description, :status, :primary_image_url)
+        INSERT INTO properties (landlord_id, landlord_name, landlord_phone, title, address, city, unit_number, rent_amount, deposit_amount, description, status, primary_image_url)
+        VALUES (:landlord_id, :landlord_name, :landlord_phone, :title, :address, :city, :unit_number, :rent_amount, :deposit_amount, :description, :status, :primary_image_url)
     ");
     $stmt->execute([
         'landlord_id' => $currentUser['id'],
+        'landlord_name' => $landlordName,
+        'landlord_phone' => $landlordPhone,
         'title' => $title,
         'address' => $address,
         'city' => $city,
@@ -117,6 +136,8 @@ try {
         'rentAmount' => '₹' . number_format($rentAmount) . ' / month',
         'depositAmount' => $depositAmount,
         'description' => $description,
+        'landlordName' => $landlordName,
+        'landlordPhone' => $landlordPhone,
         'imageUrl' => $uploadedImageUrl ?? ''
     ], 201);
 } catch (Exception $e) {

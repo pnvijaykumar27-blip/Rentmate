@@ -16,6 +16,8 @@ $userId = (int)$currentUser['id'];
 $input = get_request_data();
 $text = trim($input['text'] ?? '');
 $conversationId = (int)($input['conversation_id'] ?? 0);
+$propertyId = (int)($input['property_id'] ?? 0);
+$requestedLandlordId = (int)($input['landlord_id'] ?? 0);
 
 if (empty($text)) {
     send_error('Message text cannot be empty.', 400);
@@ -24,29 +26,57 @@ if (empty($text)) {
 $pdo = Database::getConnection();
 
 if ($conversationId <= 0) {
-    // Find or create default conversation between Aarav & Rajesh
-    $findStmt = $pdo->prepare("
-        SELECT id, landlord_id, tenant_id FROM conversations 
-        WHERE landlord_id = :uid OR tenant_id = :uid 
-        ORDER BY last_message_at DESC 
-        LIMIT 1
-    ");
-    $findStmt->execute(['uid' => $userId]);
-    $conversation = $findStmt->fetch();
+    $targetLandlordId = $requestedLandlordId;
+    if ($targetLandlordId <= 0 && $propertyId > 0) {
+        $propStmt = $pdo->prepare("SELECT landlord_id FROM properties WHERE id = :pid LIMIT 1");
+        $propStmt->execute(['pid' => $propertyId]);
+        $targetLandlordId = (int)($propStmt->fetchColumn() ?: 0);
+    }
+    if ($targetLandlordId <= 0 && $currentUser['role'] === 'tenant') {
+        $leaseStmt = $pdo->prepare("SELECT landlord_id, property_id FROM leases WHERE tenant_id = :tid AND agreement_status = 'Active' ORDER BY id DESC LIMIT 1");
+        $leaseStmt->execute(['tid' => $userId]);
+        $leaseRow = $leaseStmt->fetch();
+        if ($leaseRow) {
+            $targetLandlordId = (int)$leaseRow['landlord_id'];
+            if ($propertyId <= 0) $propertyId = (int)$leaseRow['property_id'];
+        }
+    }
+
+    if ($targetLandlordId > 0 && $currentUser['role'] === 'tenant') {
+        $findStmt = $pdo->prepare("
+            SELECT id, landlord_id, tenant_id FROM conversations
+            WHERE landlord_id = :ll_id AND tenant_id = :tn_id
+            ORDER BY last_message_at DESC
+            LIMIT 1
+        ");
+        $findStmt->execute(['ll_id' => $targetLandlordId, 'tn_id' => $userId]);
+        $conversation = $findStmt->fetch();
+    } else {
+        $findStmt = $pdo->prepare("
+            SELECT id, landlord_id, tenant_id FROM conversations 
+            WHERE landlord_id = :uid OR tenant_id = :uid 
+            ORDER BY last_message_at DESC 
+            LIMIT 1
+        ");
+        $findStmt->execute(['uid' => $userId]);
+        $conversation = $findStmt->fetch();
+    }
 
     if ($conversation) {
         $conversationId = (int)$conversation['id'];
     } else {
-        // Auto-create initial conversation with landlord/tenant
-        $otherUserStmt = $pdo->query("SELECT id FROM users WHERE role = 'landlord' LIMIT 1");
-        $landlordId = (int)$otherUserStmt->fetchColumn() ?: 1;
+        if ($targetLandlordId <= 0) {
+            $otherUserStmt = $pdo->query("SELECT id FROM users WHERE role = 'landlord' ORDER BY id ASC LIMIT 1");
+            $targetLandlordId = (int)$otherUserStmt->fetchColumn() ?: 1;
+        }
         $tenantId = $userId;
+        $pid = $propertyId > 0 ? $propertyId : 1;
 
         $createConv = $pdo->prepare("
             INSERT INTO conversations (property_id, landlord_id, tenant_id, title, category, last_message)
-            VALUES (1, :ll_id, :tn_id, 'Rental Chat', 'Maintenance', :msg)
+            VALUES (:pid, :ll_id, :tn_id, 'Rental Chat', 'General', :msg)
         ");
-        $createConv->execute(['ll_id' => $landlordId, 'tn_id' => $tenantId, 'msg' => $text]);
+        $createConv->execute(['pid' => $pid, 'll_id' => $targetLandlordId, 'tn_id' => $tenantId, 'msg' => $text]);
         $conversationId = (int)$pdo->lastInsertId();
     }
 }

@@ -47,6 +47,16 @@ interface ApiService {
     @POST("properties/create.php")
     suspend fun createProperty(@Body request: CreatePropertyRequest): Response<ApiResponse<PropertyDto>>
 
+    @POST("properties/update.php")
+    suspend fun updateProperty(@Body request: UpdatePropertyRequest): Response<ApiResponse<Any>>
+
+    @Multipart
+    @POST("properties/update.php")
+    suspend fun updatePropertyMultipart(
+        @PartMap parts: Map<String, @JvmSuppressWildcards RequestBody>,
+        @Part photo: MultipartBody.Part
+    ): Response<ApiResponse<Any>>
+
     @Multipart
     @POST("properties/create.php")
     suspend fun createPropertyMultipart(
@@ -59,7 +69,34 @@ interface ApiService {
 
     // Tenants
     @GET("tenants/index.php")
-    suspend fun getTenants(): Response<ApiResponse<TenantsData>>
+    suspend fun getTenants(
+        @Query("search") search: String? = null,
+        @Query("status") status: String? = null
+    ): Response<ApiResponse<TenantsData>>
+
+    @POST("tenants/add_tenant.php")
+    suspend fun addTenant(@Body request: AddTenantRequest): Response<ApiResponse<TenantDto>>
+
+    @POST("tenants/update_tenant.php")
+    suspend fun updateTenant(@Body request: UpdateTenantRequest): Response<ApiResponse<Any>>
+
+    @POST("tenants/delete_tenant.php")
+    suspend fun deleteTenant(@Body request: DeleteTenantRequest): Response<ApiResponse<Any>>
+
+    @GET("tenants/get_tenant_details.php")
+    suspend fun getTenantDetails(
+        @Query("tenant_id") tenantId: String? = null,
+        @Query("lease_id") leaseId: String? = null
+    ): Response<ApiResponse<TenantDetailDto>>
+
+    @POST("tenants/generate_invitation.php")
+    suspend fun generateInvitation(@Body request: GenerateInvitationRequest): Response<ApiResponse<InvitationDto>>
+
+    @GET("tenants/verify_invitation.php")
+    suspend fun verifyInvitation(@Query("code") code: String): Response<ApiResponse<InvitationDto>>
+
+    @POST("tenants/assign_tenant.php")
+    suspend fun assignTenant(@Body request: AssignTenantRequest): Response<ApiResponse<Any>>
 
     // Payments
     @GET("payments/index.php")

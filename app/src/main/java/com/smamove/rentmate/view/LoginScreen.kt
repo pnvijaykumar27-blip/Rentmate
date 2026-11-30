@@ -2,6 +2,7 @@ package com.smamove.rentmate.view
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,6 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -30,11 +32,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.FragmentActivity
+import com.smamove.rentmate.R
 import com.smamove.rentmate.components.AppButton
 import com.smamove.rentmate.components.AppOutlinedButton
 import com.smamove.rentmate.components.AppTextField
 import com.smamove.rentmate.data.local.SettingsDataStore
 import com.smamove.rentmate.data.local.TokenManager
+import com.smamove.rentmate.model.UserRole
 import com.smamove.rentmate.utils.AppColors
 import com.smamove.rentmate.utils.BiometricHelper
 import com.smamove.rentmate.utils.BiometricStatus
@@ -42,6 +46,7 @@ import com.smamove.rentmate.utils.findFragmentActivity
 
 @Composable
 fun LoginScreen(
+    selectedRole: UserRole = UserRole.TENANT,
     isLoading: Boolean = false,
     errorMessage: String? = null,
     successMessage: String? = null,
@@ -102,24 +107,13 @@ fun LoginScreen(
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
+                    Image(
+                        painter = painterResource(id = R.drawable.rentmate_logo),
+                        contentDescription = "RentMate AI Logo",
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(40.dp)
                             .clip(RoundedCornerShape(10.dp))
-                            .background(
-                                Brush.linearGradient(
-                                    listOf(AppColors.PrimaryGreen, AppColors.PrimaryGreenDark)
-                                )
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Home,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                    )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "RentMate",
@@ -164,7 +158,7 @@ fun LoginScreen(
             Spacer(modifier = Modifier.height(18.dp))
 
             Text(
-                text = "Welcome Back!",
+                text = if (selectedRole == UserRole.LANDLORD) "Landlord Login" else "Tenant Login",
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold,
                 color = AppColors.TextPrimary,
@@ -174,7 +168,10 @@ fun LoginScreen(
             Spacer(modifier = Modifier.height(6.dp))
 
             Text(
-                text = "Sign in to manage rentals, track payments & maintenance.",
+                text = if (selectedRole == UserRole.LANDLORD)
+                    "Sign in to manage your properties, tenants & rent."
+                else
+                    "Sign in to view your rental home, pay rent & chat.",
                 fontSize = 14.sp,
                 color = AppColors.TextSecondary,
                 lineHeight = 20.sp

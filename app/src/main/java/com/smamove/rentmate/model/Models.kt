@@ -78,8 +78,77 @@ data class Tenant(
     val name: String,
     val propertyDetails: String,
     val phone: String,
-    val status: String, // "Paid", "Overdue"
-    val leaseEnds: String
+    val status: String, // "Paid", "Pending", "Overdue"
+    val leaseEnds: String,
+    val leaseId: String = "",
+    val email: String = "",
+    val profileImage: String = "",
+    val propertyId: String = "",
+    val propertyName: String = "",
+    val unitNumber: String = "",
+    val monthlyRent: Double = 0.0,
+    val depositAmount: Double = 0.0,
+    val joiningDate: String = "",
+    val agreementStatus: String = "Active"
+)
+
+data class TenantSummary(
+    val totalActive: Int = 0,
+    val paidCount: Int = 0,
+    val pendingCount: Int = 0,
+    val overdueCount: Int = 0
+)
+
+data class TenantPaymentRecord(
+    val id: String,
+    val amount: Double,
+    val dueDate: String,
+    val paidDate: String,
+    val status: String,
+    val method: String
+)
+
+data class TenantMaintenanceRecord(
+    val id: String,
+    val title: String,
+    val description: String,
+    val status: String,
+    val priority: String,
+    val createdAt: String
+)
+
+data class TenantDetail(
+    val id: String,
+    val leaseId: String,
+    val name: String,
+    val email: String,
+    val phone: String,
+    val profileImage: String,
+    val propertyId: String,
+    val propertyName: String,
+    val propertyAddress: String,
+    val propertyCity: String,
+    val unitNumber: String,
+    val landlordName: String,
+    val landlordPhone: String,
+    val monthlyRent: Double,
+    val depositAmount: Double,
+    val joiningDate: String,
+    val leaseEnds: String,
+    val agreementStatus: String,
+    val payments: List<TenantPaymentRecord> = emptyList(),
+    val maintenanceRequests: List<TenantMaintenanceRecord> = emptyList()
+)
+
+data class InvitationInfo(
+    val invitationCode: String,
+    val propertyId: String,
+    val propertyTitle: String,
+    val propertyAddress: String = "",
+    val landlordName: String = "",
+    val monthlyRent: Double = 0.0,
+    val depositAmount: Double = 0.0,
+    val expiresAt: String = ""
 )
 
 data class RentalPayment(

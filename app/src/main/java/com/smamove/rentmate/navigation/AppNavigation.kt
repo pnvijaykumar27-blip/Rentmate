@@ -1,6 +1,7 @@
 package com.smamove.rentmate.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -94,12 +95,13 @@ fun AppNavigation(
 
         composable(Screen.Login.route) {
             LoginScreen(
+                selectedRole = currentUser.role,
                 isLoading = authLoading,
                 errorMessage = authError,
                 successMessage = authSuccess,
                 onLoginClick = { email, password ->
                     coroutineScope.launch {
-                        val result = authViewModel.login(email, password)
+                        val result = authViewModel.login(email, password, currentUser.role.name.lowercase())
                         if (result.isSuccess) {
                             dashboardViewModel.refreshData()
                             propertyViewModel.refresh()
@@ -254,10 +256,19 @@ fun AppNavigation(
                 property = property,
                 userRole = currentUser.role,
                 onBackClick = { navController.popBackStack() },
+                onManageClick = { navController.navigate("property_manage/${property.id}") },
                 onToggleFavorite = { id -> propertyViewModel.toggleFavorite(id) },
                 onNavigateToChat = {
-                    chatViewModel.refreshMessages("1")
+                    chatViewModel.setActiveConversation(null, property.landlordName)
+                    chatViewModel.refreshMessages(null)
                     navController.navigate(Screen.Chat.route)
+                },
+                onScheduleVisit = { msg, cb ->
+                    chatViewModel.sendMessage(
+                        text = msg,
+                        propertyId = property.id.toIntOrNull(),
+                        onResult = cb
+                    )
                 },
                 onNavigateToMaintenance = {
                     navController.navigate(Screen.Maintenance.route)
@@ -265,11 +276,96 @@ fun AppNavigation(
             )
         }
 
+        composable("property_manage/{propertyId}") { backStackEntry ->
+            val propertyId = backStackEntry.arguments?.getString("propertyId") ?: ""
+            val property = properties.find { it.id == propertyId } ?: properties.firstOrNull() ?: Property()
+            if (currentUser.role == UserRole.LANDLORD) {
+                PropertyManagementScreen(
+                    property = property,
+                    onBackClick = { navController.popBackStack() },
+                    onSaveChanges = { id, title, address, city, rent, deposit, bhk, bath, area, furn, park, desc, status, mName, mPhone, photo ->
+                        propertyViewModel.updateProperty(
+                            id, title, address, city, rent, deposit, bhk, bath, area, furn, park, desc, status, mName, mPhone, photo
+                        )
+                    },
+                    onDeleteProperty = { id -> propertyViewModel.deleteProperty(id) },
+                    onDeletedSuccess = {
+                        navController.popBackStack(Screen.Properties.route, inclusive = false)
+                    }
+                )
+            } else {
+                LaunchedEffect(Unit) { navController.popBackStack() }
+            }
+        }
+
+        composable("location_search") {
+            LocationSearchScreen(
+                properties = properties,
+                isLoading = false,
+                onLocationSelected = { loc, bhk, pType ->
+                    propertyViewModel.refresh(location = loc, bhk = bhk, propertyType = pType, force = true)
+                    navController.popBackStack()
+                },
+                onPropertyClick = { prop ->
+                    navController.navigate(Screen.PropertyDetail.createRoute(prop.id))
+                },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
         composable(Screen.Tenants.route) {
+            val tenantSummary by tenantViewModel.summary.collectAsState()
+            val isTenantLoading by tenantViewModel.isLoading.collectAsState()
+            val isTenantSubmitting by tenantViewModel.isSubmitting.collectAsState()
+            val tenantError by tenantViewModel.error.collectAsState()
+            val generatedInvite by tenantViewModel.generatedInvitation.collectAsState()
+
+            LaunchedEffect(Unit) {
+                tenantViewModel.refresh()
+                propertyViewModel.refresh()
+            }
+
             TenantListScreen(
                 tenants = tenants,
+                summary = tenantSummary,
+                availableProperties = properties,
+                isLoading = isTenantLoading,
+                isSubmitting = isTenantSubmitting,
+                errorMessage = tenantError,
+                generatedInvitation = generatedInvite,
+                onRefresh = { s, st -> tenantViewModel.refresh(search = s, status = st, force = true) },
+                onAddTenant = { name, phone, email, propId, rent, deposit, moveInDate, onSuccess, onError ->
+                    tenantViewModel.addTenant(name, phone, email, propId, rent, deposit, moveInDate, onSuccess, onError)
+                },
+                onGenerateInvitation = { propId, onError ->
+                    tenantViewModel.generateInvitation(propId, onError = onError)
+                },
+                onClearInvitation = { tenantViewModel.clearInvitation() },
+                onTenantClick = { tenant ->
+                    tenantViewModel.loadTenantDetails(tenant.id, tenant.leaseId.takeIf { it.isNotBlank() })
+                    navController.navigate("tenant_detail")
+                },
                 onBackClick = { navController.popBackStack() },
                 onNavigate = { route -> navController.navigate(route) }
+            )
+        }
+
+        composable("tenant_detail") {
+            val detail by tenantViewModel.selectedTenantDetail.collectAsState()
+            val isDetailLoading by tenantViewModel.isDetailLoading.collectAsState()
+            val isSubmitting by tenantViewModel.isSubmitting.collectAsState()
+
+            TenantDetailScreen(
+                detail = detail,
+                isLoading = isDetailLoading,
+                isSubmitting = isSubmitting,
+                onBackClick = { navController.popBackStack() },
+                onUpdateTenant = { leaseId, tenantId, name, phone, email, rent, deposit, onSuccess, onError ->
+                    tenantViewModel.updateTenant(leaseId, tenantId, name, phone, email, rent, deposit, onSuccess, onError)
+                },
+                onDeleteTenant = { leaseId, tenantId, onSuccess, onError ->
+                    tenantViewModel.deleteTenant(leaseId, tenantId, onSuccess, onError)
+                }
             )
         }
 
@@ -398,10 +494,14 @@ fun AppNavigation(
         }
 
         composable(Screen.Messages.route) {
+            LaunchedEffect(Unit) {
+                chatViewModel.refreshConversations()
+            }
             MessagesScreen(
                 conversations = conversations,
                 userRole = currentUser.role,
                 onConversationClick = { conv ->
+                    chatViewModel.setActiveConversation(conv.id, conv.name)
                     chatViewModel.refreshMessages(conv.id)
                     navController.navigate(Screen.Chat.route)
                 },
@@ -410,10 +510,15 @@ fun AppNavigation(
         }
 
         composable(Screen.Chat.route) {
+            val activeTitle by chatViewModel.activeChatTitle.collectAsState()
+            val sendErr by chatViewModel.sendError.collectAsState()
             ChatScreen(
                 messages = messages,
                 userRole = currentUser.role,
                 user = currentUser,
+                activeChatTitle = activeTitle,
+                sendError = sendErr,
+                onClearError = { chatViewModel.clearSendError() },
                 onSendMessage = { text -> chatViewModel.sendMessage(text) },
                 onPollMessages = { chatViewModel.refreshMessages() },
                 onBackClick = { navController.popBackStack() },

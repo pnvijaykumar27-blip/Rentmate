@@ -113,7 +113,9 @@ $sql = "
     SELECT p.id, p.title, p.address, p.city, p.unit_number,
            p.rent_amount, p.deposit_amount, p.status,
            p.property_type, p.bhk, p.bathrooms, p.area_sqft, p.furnishing, p.parking, p.amenities, p.is_demo,
-           p.primary_image_url, u.name AS landlord_name, u.phone AS landlord_phone
+           p.primary_image_url,
+           COALESCE(NULLIF(TRIM(p.landlord_name), ''), u.name, 'Rajesh Mehta') AS landlord_name,
+           COALESCE(NULLIF(TRIM(p.landlord_phone), ''), u.phone, '+91 98230 11223') AS landlord_phone
     FROM properties p
     LEFT JOIN users u ON p.landlord_id = u.id
     WHERE {$whereClause}

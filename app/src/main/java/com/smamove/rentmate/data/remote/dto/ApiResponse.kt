@@ -77,18 +77,124 @@ data class LandlordStatsDto(
     @SerializedName("collectedRent") val collectedRent: String = "₹0"
 )
 
+data class TenantSummaryDto(
+    @SerializedName("totalActive") val totalActive: Int = 0,
+    @SerializedName("paidCount") val paidCount: Int = 0,
+    @SerializedName("pendingCount") val pendingCount: Int = 0,
+    @SerializedName("overdueCount") val overdueCount: Int = 0
+)
+
 data class TenantsData(
+    @SerializedName("summary") val summary: TenantSummaryDto? = null,
     @SerializedName("tenants") val tenants: List<TenantDto> = emptyList()
 )
 
 data class TenantDto(
     @SerializedName("id") val id: String,
+    @SerializedName("leaseId") val leaseId: String? = null,
     @SerializedName("initials") val initials: String,
     @SerializedName("name") val name: String,
+    @SerializedName("propertyId") val propertyId: String? = null,
+    @SerializedName("propertyName") val propertyName: String? = null,
+    @SerializedName("unitNumber") val unitNumber: String? = null,
     @SerializedName("propertyDetails") val propertyDetails: String,
     @SerializedName("phone") val phone: String,
+    @SerializedName("email") val email: String? = null,
+    @SerializedName("profileImage") val profileImage: String? = null,
+    @SerializedName("monthlyRent") val monthlyRent: Double? = null,
+    @SerializedName("depositAmount") val depositAmount: Double? = null,
+    @SerializedName("joiningDate") val joiningDate: String? = null,
+    @SerializedName("leaseEnds") val leaseEnds: String,
     @SerializedName("status") val status: String,
-    @SerializedName("leaseEnds") val leaseEnds: String
+    @SerializedName("agreementStatus") val agreementStatus: String? = null
+)
+
+data class AddTenantRequest(
+    @SerializedName("name") val name: String,
+    @SerializedName("phone") val phone: String,
+    @SerializedName("email") val email: String,
+    @SerializedName("property_id") val propertyId: Int,
+    @SerializedName("monthly_rent") val monthlyRent: Double,
+    @SerializedName("security_deposit") val securityDeposit: Double,
+    @SerializedName("move_in_date") val moveInDate: String
+)
+
+data class UpdateTenantRequest(
+    @SerializedName("lease_id") val leaseId: Int,
+    @SerializedName("tenant_id") val tenantId: Int,
+    @SerializedName("name") val name: String,
+    @SerializedName("phone") val phone: String,
+    @SerializedName("email") val email: String,
+    @SerializedName("monthly_rent") val monthlyRent: Double,
+    @SerializedName("security_deposit") val securityDeposit: Double
+)
+
+data class DeleteTenantRequest(
+    @SerializedName("lease_id") val leaseId: Int,
+    @SerializedName("tenant_id") val tenantId: Int
+)
+
+data class TenantPaymentDto(
+    @SerializedName("id") val id: String,
+    @SerializedName("amount") val amount: Double,
+    @SerializedName("dueDate") val dueDate: String,
+    @SerializedName("paidDate") val paidDate: String? = null,
+    @SerializedName("status") val status: String,
+    @SerializedName("method") val method: String? = null
+)
+
+data class TenantMaintenanceDto(
+    @SerializedName("id") val id: String,
+    @SerializedName("title") val title: String,
+    @SerializedName("description") val description: String? = null,
+    @SerializedName("status") val status: String,
+    @SerializedName("priority") val priority: String? = null,
+    @SerializedName("createdAt") val createdAt: String
+)
+
+data class TenantDetailDto(
+    @SerializedName("id") val id: String,
+    @SerializedName("leaseId") val leaseId: String,
+    @SerializedName("name") val name: String,
+    @SerializedName("email") val email: String,
+    @SerializedName("phone") val phone: String,
+    @SerializedName("profileImage") val profileImage: String? = null,
+    @SerializedName("propertyId") val propertyId: String,
+    @SerializedName("propertyName") val propertyName: String,
+    @SerializedName("propertyAddress") val propertyAddress: String,
+    @SerializedName("propertyCity") val propertyCity: String,
+    @SerializedName("unitNumber") val unitNumber: String? = null,
+    @SerializedName("landlordName") val landlordName: String? = null,
+    @SerializedName("landlordPhone") val landlordPhone: String? = null,
+    @SerializedName("monthlyRent") val monthlyRent: Double,
+    @SerializedName("depositAmount") val depositAmount: Double,
+    @SerializedName("joiningDate") val joiningDate: String,
+    @SerializedName("leaseEnds") val leaseEnds: String,
+    @SerializedName("agreementStatus") val agreementStatus: String,
+    @SerializedName("payments") val payments: List<TenantPaymentDto> = emptyList(),
+    @SerializedName("maintenanceRequests") val maintenanceRequests: List<TenantMaintenanceDto> = emptyList()
+)
+
+data class GenerateInvitationRequest(
+    @SerializedName("property_id") val propertyId: Int,
+    @SerializedName("monthly_rent") val monthlyRent: Double? = null,
+    @SerializedName("deposit_amount") val depositAmount: Double? = null
+)
+
+data class InvitationDto(
+    @SerializedName("invitationCode") val invitationCode: String,
+    @SerializedName("propertyId") val propertyId: String,
+    @SerializedName("propertyTitle") val propertyTitle: String,
+    @SerializedName("propertyAddress") val propertyAddress: String? = null,
+    @SerializedName("landlordName") val landlordName: String? = null,
+    @SerializedName("monthlyRent") val monthlyRent: Double? = null,
+    @SerializedName("depositAmount") val depositAmount: Double? = null,
+    @SerializedName("expiresAt") val expiresAt: String? = null
+)
+
+data class AssignTenantRequest(
+    @SerializedName("invitation_code") val invitationCode: String,
+    @SerializedName("move_in_date") val moveInDate: String? = null
 )
 
 data class PaymentsData(
@@ -258,7 +364,8 @@ data class UpdateMaintenanceStatusRequest(
 
 data class SendMessageRequest(
     @SerializedName("conversation_id") val conversationId: Int,
-    @SerializedName("text") val text: String
+    @SerializedName("text") val text: String,
+    @SerializedName("property_id") val propertyId: Int? = null
 )
 
 data class MarkReadRequest(
@@ -279,7 +386,8 @@ data class RegisterRequest(
 
 data class LoginRequest(
     @SerializedName("email") val email: String,
-    @SerializedName("password") val password: String
+    @SerializedName("password") val password: String,
+    @SerializedName("role") val role: String? = null
 )
 
 data class CreateMaintenanceRequest(
@@ -304,7 +412,27 @@ data class CreatePropertyRequest(
     @SerializedName("unit_number") val unitNumber: String = "",
     @SerializedName("deposit_amount") val depositAmount: Double = 0.0,
     @SerializedName("description") val description: String = "",
-    @SerializedName("status") val status: String = "Vacant"
+    @SerializedName("status") val status: String = "Vacant",
+    @SerializedName("landlord_name") val landlordName: String = "",
+    @SerializedName("landlord_phone") val landlordPhone: String = ""
+)
+
+data class UpdatePropertyRequest(
+    @SerializedName("id") val id: Int,
+    @SerializedName("title") val title: String? = null,
+    @SerializedName("address") val address: String? = null,
+    @SerializedName("city") val city: String? = null,
+    @SerializedName("rent_amount") val rentAmount: Double? = null,
+    @SerializedName("deposit_amount") val depositAmount: Double? = null,
+    @SerializedName("bhk") val bhk: Int? = null,
+    @SerializedName("bathrooms") val bathrooms: Int? = null,
+    @SerializedName("area_sqft") val areaSqFt: Double? = null,
+    @SerializedName("furnishing") val furnishing: String? = null,
+    @SerializedName("parking") val parking: String? = null,
+    @SerializedName("description") val description: String? = null,
+    @SerializedName("status") val status: String? = null,
+    @SerializedName("landlord_name") val landlordName: String? = null,
+    @SerializedName("landlord_phone") val landlordPhone: String? = null
 )
 
 
