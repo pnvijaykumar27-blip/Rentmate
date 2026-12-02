@@ -21,6 +21,8 @@ $pdo = Database::getConnection();
 
 // Query Filters & Pagination parameters
 $city = isset($_GET['city']) ? trim($_GET['city']) : '';
+$district = isset($_GET['district']) ? trim($_GET['district']) : '';
+$locality = isset($_GET['locality']) ? trim($_GET['locality']) : '';
 $location = isset($_GET['location']) ? trim($_GET['location']) : '';
 $search = isset($_GET['search']) ? trim($_GET['search']) : '';
 $status = isset($_GET['status']) ? trim($_GET['status']) : '';
@@ -48,9 +50,19 @@ if (!empty($city) && strtolower($city) !== 'all') {
     $params['city'] = "%{$city}%";
 }
 
-// Optimized Location filtering for Chennai hubs
+if (!empty($district) && strtolower($district) !== 'all') {
+    $where[] = "p.district = :district";
+    $params['district'] = $district;
+}
+
+if (!empty($locality) && strtolower($locality) !== 'all') {
+    $where[] = "(p.locality LIKE :locality OR p.address LIKE :locality)";
+    $params['locality'] = "%{$locality}%";
+}
+
+// Optimized Location filtering across Tamil Nadu
 if (!empty($location) && strtolower($location) !== 'all') {
-    $where[] = "(p.address LIKE :location OR p.city LIKE :location OR p.title LIKE :location)";
+    $where[] = "(p.address LIKE :location OR p.city LIKE :location OR p.district LIKE :location OR p.locality LIKE :location OR p.title LIKE :location)";
     $params['location'] = "%{$location}%";
 }
 

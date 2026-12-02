@@ -417,6 +417,19 @@ data class CreatePropertyRequest(
     @SerializedName("landlord_phone") val landlordPhone: String = ""
 )
 
+data class LocationsData(
+    @SerializedName("values") val values: List<String> = emptyList(),
+    @SerializedName("items") val items: List<LocationItemDto> = emptyList()
+)
+
+data class LocationItemDto(
+    @SerializedName("id") val id: String? = null,
+    @SerializedName("state") val state: String = "Tamil Nadu",
+    @SerializedName("district") val district: String = "",
+    @SerializedName("city") val city: String = "",
+    @SerializedName("locality") val locality: String = ""
+)
+
 data class UpdatePropertyRequest(
     @SerializedName("id") val id: Int,
     @SerializedName("title") val title: String? = null,

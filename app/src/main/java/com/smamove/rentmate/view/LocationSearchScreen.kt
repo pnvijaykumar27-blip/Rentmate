@@ -37,8 +37,10 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import coil.compose.AsyncImage
 import com.google.android.gms.location.LocationServices
+import com.smamove.rentmate.components.DependentLocationSelector
 import com.smamove.rentmate.data.remote.ApiClient
 import com.smamove.rentmate.model.Property
+import com.smamove.rentmate.repository.LocationRepository
 import com.smamove.rentmate.utils.AppColors
 import kotlinx.coroutines.delay
 import java.util.Locale
@@ -87,9 +89,16 @@ fun LocationSearchScreen(
     var selectedMapProperty by remember { mutableStateOf<Property?>(null) }
     var detectedGpsLabel by remember { mutableStateOf<String?>(null) }
 
+    var tnState by remember { mutableStateOf("Tamil Nadu") }
+    var tnDistrict by remember { mutableStateOf("") }
+    var tnCity by remember { mutableStateOf("") }
+    var tnLocality by remember { mutableStateOf("") }
+    val remoteSuggestions by LocationRepository.suggestions.collectAsState()
+
     LaunchedEffect(searchQuery) {
         delay(300L)
         debouncedQuery = searchQuery.trim()
+        LocationRepository.searchAutocomplete(debouncedQuery, tnState)
     }
 
     @SuppressLint("MissingPermission")
@@ -366,6 +375,31 @@ fun LocationSearchScreen(
                             )
                         }
                     }
+                }
+
+                // Tamil Nadu Dependent Location Dropdowns (State -> District -> City -> Locality)
+                item {
+                    Text("Browse Tamil Nadu (38 Districts)", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AppColors.TextSecondary)
+                    Spacer(modifier = Modifier.height(6.dp))
+                    DependentLocationSelector(
+                        selectedState = tnState,
+                        selectedDistrict = tnDistrict,
+                        selectedCity = tnCity,
+                        selectedLocality = tnLocality,
+                        onStateChange = { tnState = it },
+                        onDistrictChange = {
+                            tnDistrict = it
+                            if (it.isNotBlank()) searchQuery = it
+                        },
+                        onCityChange = {
+                            tnCity = it
+                            if (it.isNotBlank()) searchQuery = it
+                        },
+                        onLocalityChange = {
+                            tnLocality = it
+                            if (it.isNotBlank()) searchQuery = it
+                        }
+                    )
                 }
 
                 // Filters

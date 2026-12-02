@@ -25,6 +25,15 @@ interface ApiService {
     suspend fun changePassword(@Body request: ChangePasswordRequest): Response<ApiResponse<EmptyData>>
 
     // Properties
+    @GET("locations/index.php")
+    suspend fun getLocations(
+        @Query("action") action: String? = null,
+        @Query("state") state: String? = "Tamil Nadu",
+        @Query("district") district: String? = null,
+        @Query("city") city: String? = null,
+        @Query("q") query: String? = null
+    ): Response<ApiResponse<LocationsData>>
+
     @GET("properties/index.php")
     suspend fun getProperties(
         @Query("city") city: String? = null,

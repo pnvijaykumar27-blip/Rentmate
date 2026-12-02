@@ -2147,3 +2147,78 @@ object RentalPredictionRepository {
         }
     }
 }
+
+object LocationRepository {
+    private val scope = CoroutineScope(Dispatchers.IO)
+
+    private val _states = MutableStateFlow(listOf("Tamil Nadu"))
+    val states: StateFlow<List<String>> = _states.asStateFlow()
+
+    private val _districts = MutableStateFlow<List<String>>(emptyList())
+    val districts: StateFlow<List<String>> = _districts.asStateFlow()
+
+    private val _cities = MutableStateFlow<List<String>>(emptyList())
+    val cities: StateFlow<List<String>> = _cities.asStateFlow()
+
+    private val _localities = MutableStateFlow<List<String>>(emptyList())
+    val localities: StateFlow<List<String>> = _localities.asStateFlow()
+
+    private val _suggestions = MutableStateFlow<List<LocationItemDto>>(emptyList())
+    val suggestions: StateFlow<List<LocationItemDto>> = _suggestions.asStateFlow()
+
+    fun loadDistricts(state: String = "Tamil Nadu") {
+        scope.launch {
+            try {
+                val res = ApiClient.apiService.getLocations(action = "districts", state = state)
+                if (res.isSuccessful && res.body()?.status == "success") {
+                    _districts.value = res.body()?.data?.values ?: emptyList()
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to load districts", e)
+            }
+        }
+    }
+
+    fun loadCities(district: String, state: String = "Tamil Nadu") {
+        scope.launch {
+            try {
+                val res = ApiClient.apiService.getLocations(action = "cities", state = state, district = district)
+                if (res.isSuccessful && res.body()?.status == "success") {
+                    _cities.value = res.body()?.data?.values ?: emptyList()
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to load cities", e)
+            }
+        }
+    }
+
+    fun loadLocalities(city: String, district: String = "", state: String = "Tamil Nadu") {
+        scope.launch {
+            try {
+                val res = ApiClient.apiService.getLocations(action = "localities", state = state, district = district, city = city)
+                if (res.isSuccessful && res.body()?.status == "success") {
+                    _localities.value = res.body()?.data?.values ?: emptyList()
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to load localities", e)
+            }
+        }
+    }
+
+    fun searchAutocomplete(query: String, state: String = "Tamil Nadu") {
+        if (query.isBlank()) {
+            _suggestions.value = emptyList()
+            return
+        }
+        scope.launch {
+            try {
+                val res = ApiClient.apiService.getLocations(state = state, query = query.trim())
+                if (res.isSuccessful && res.body()?.status == "success") {
+                    _suggestions.value = res.body()?.data?.items ?: emptyList()
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Location autocomplete failed", e)
+            }
+        }
+    }
+}
