@@ -8,9 +8,13 @@ import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from tn_locations_metadata import resolve_location_features
 
 # Recognized standard categories
-CITIES = ["pune", "mumbai", "bangalore", "delhi", "hyderabad", "chennai", "kolkata"]
+CITIES = [
+    "chennai", "coimbatore", "madurai", "trichy", "salem", "vellore", "tirunelveli",
+    "pune", "mumbai", "bangalore", "delhi", "hyderabad", "kolkata"
+]
 PROPERTY_TYPES = ["apartment", "independent house", "villa", "studio apartment"]
 FURNISHING_LEVELS = ["unfurnished", "semi-furnished", "fully furnished"]
 PARKING_TYPES = ["none", "open", "covered"]
@@ -19,10 +23,22 @@ KNOWN_AMENITIES = [
     "lift", "gym", "swimming pool", "security", "clubhouse", "power backup", "garden"
 ]
 
-NUMERIC_FEATURES = ["bhk", "bathrooms", "area_sqft", "property_age", "amenities_count"] + [
-    f"amenity_{a.replace(' ', '_')}" for a in KNOWN_AMENITIES
+LOCATION_NUMERIC_FEATURES = [
+    "latitude",
+    "longitude",
+    "distance_to_center_km",
+    "metro_distance_km",
+    "railway_distance_km",
+    "schools_nearby",
+    "hospitals_nearby",
+    "it_parks_nearby",
 ]
-CATEGORICAL_FEATURES = ["city", "property_type", "furnishing", "parking"]
+
+NUMERIC_FEATURES = [
+    "bhk", "bathrooms", "area_sqft", "property_age", "amenities_count"
+] + [f"amenity_{a.replace(' ', '_')}" for a in KNOWN_AMENITIES] + LOCATION_NUMERIC_FEATURES
+
+CATEGORICAL_FEATURES = ["city", "locality", "property_type", "furnishing", "parking"]
 
 def _is_truthy(val: Any) -> bool:
     if val is None:
@@ -75,16 +91,42 @@ def extract_amenity_features(amenities_input: Any, raw_dict: Dict[str, Any] = No
     count = sum(flags.values())
     return count, flags
 
-def normalize_single_input(raw: Dict[str, Any]) -> pd.DataFrame:
+def normalize_single_input(raw: Dict[str, Any]) -> Tuple[pd.DataFrame, Dict[str, Any]]:
     """
-    Normalizes a single property dictionary into a DataFrame ready for the trained preprocessor.
-    Supports flexible aliases for all property features and individual amenity booleans.
+    Normalizes a single property dictionary into a DataFrame ready for the trained preprocessor,
+    and returns the resolved location metadata dictionary.
     """
-    city = str(raw.get("city", "pune")).strip().lower()
+    city = str(raw.get("city", "chennai")).strip().lower()
     if city in ["bengaluru", "blr"]:
         city = "bangalore"
+    elif city in ["tiruchirappalli"]:
+        city = "trichy"
     elif city not in CITIES:
-        city = "pune"
+        city = "chennai"
+
+    locality_raw = str(raw.get("locality") or raw.get("area") or "").strip()
+    pin_raw = str(raw.get("pin_code") or raw.get("pincode") or "").strip()
+
+    lat_val = None
+    lng_val = None
+    if raw.get("latitude") is not None and str(raw.get("latitude")).strip() != "":
+        try:
+            lat_val = float(raw.get("latitude"))
+        except (ValueError, TypeError):
+            lat_val = None
+    if raw.get("longitude") is not None and str(raw.get("longitude")).strip() != "":
+        try:
+            lng_val = float(raw.get("longitude"))
+        except (ValueError, TypeError):
+            lng_val = None
+
+    loc_meta = resolve_location_features(
+        city=city,
+        locality=locality_raw,
+        pin_code=pin_raw,
+        latitude=lat_val,
+        longitude=lng_val,
+    )
 
     raw_prop_type = raw.get("property_type") or raw.get("type", "apartment")
     prop_type = str(raw_prop_type).strip().lower()
@@ -142,7 +184,8 @@ def normalize_single_input(raw: Dict[str, Any]) -> pd.DataFrame:
     amenities_count, amenity_flags = extract_amenity_features(raw.get("amenities", []), raw_dict=raw)
 
     row = {
-        "city": city,
+        "city": loc_meta["city"],
+        "locality": loc_meta["locality"].lower(),
         "property_type": prop_type,
         "bhk": bhk,
         "bathrooms": bathrooms,
@@ -151,9 +194,17 @@ def normalize_single_input(raw: Dict[str, Any]) -> pd.DataFrame:
         "parking": parking,
         "property_age": property_age,
         "amenities_count": amenities_count,
+        "latitude": loc_meta["latitude"],
+        "longitude": loc_meta["longitude"],
+        "distance_to_center_km": loc_meta["distance_to_center_km"],
+        "metro_distance_km": loc_meta["metro_distance_km"],
+        "railway_distance_km": loc_meta["railway_distance_km"],
+        "schools_nearby": loc_meta["schools_nearby"],
+        "hospitals_nearby": loc_meta["hospitals_nearby"],
+        "it_parks_nearby": loc_meta["it_parks_nearby"],
         **amenity_flags
     }
-    return pd.DataFrame([row])
+    return pd.DataFrame([row]), loc_meta
 
 def build_column_transformer() -> ColumnTransformer:
     """Builds a scikit-learn ColumnTransformer for categorical and numerical features."""

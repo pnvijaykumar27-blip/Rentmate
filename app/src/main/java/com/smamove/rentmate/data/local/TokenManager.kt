@@ -67,7 +67,7 @@ object TokenManager {
     }
 
     fun saveToken(token: String) {
-        prefs?.edit()?.putString(KEY_TOKEN, token)?.apply()
+        prefs?.edit()?.putString(KEY_TOKEN, token.trim())?.commit()
     }
 
     fun getToken(): String? {
@@ -133,13 +133,13 @@ object TokenManager {
      */
     fun saveBiometricCredentials(token: String, user: User) {
         prefs?.edit()?.apply {
-            putString(KEY_BIO_TOKEN, token)
+            putString(KEY_BIO_TOKEN, token.trim())
             putString(KEY_BIO_USER_ID, user.id)
             putString(KEY_BIO_USER_NAME, user.name)
             putString(KEY_BIO_USER_EMAIL, user.email)
             putString(KEY_BIO_USER_PHONE, user.phone)
             putString(KEY_BIO_USER_ROLE, user.role.name)
-            apply()
+            commit()
         }
         Log.d(TAG, "Biometric credentials securely saved to Android Keystore.")
     }
@@ -148,8 +148,24 @@ object TokenManager {
         return !prefs?.getString(KEY_BIO_TOKEN, null).isNullOrBlank()
     }
 
+    fun getBiometricToken(): String? {
+        return prefs?.getString(KEY_BIO_TOKEN, null)?.trim()?.takeIf { it.isNotBlank() }
+    }
+
+    fun clearBiometricCredentials() {
+        prefs?.edit()?.apply {
+            remove(KEY_BIO_TOKEN)
+            remove(KEY_BIO_USER_ID)
+            remove(KEY_BIO_USER_NAME)
+            remove(KEY_BIO_USER_EMAIL)
+            remove(KEY_BIO_USER_PHONE)
+            remove(KEY_BIO_USER_ROLE)
+            commit()
+        }
+    }
+
     fun restoreBiometricSession(): User? {
-        val bioToken = prefs?.getString(KEY_BIO_TOKEN, null) ?: return null
+        val bioToken = prefs?.getString(KEY_BIO_TOKEN, null)?.trim() ?: return null
         val id = prefs?.getString(KEY_BIO_USER_ID, null) ?: return null
         val name = prefs?.getString(KEY_BIO_USER_NAME, "") ?: ""
         val email = prefs?.getString(KEY_BIO_USER_EMAIL, "") ?: ""
@@ -174,7 +190,8 @@ object TokenManager {
     fun clearSession() {
         prefs?.edit()?.apply {
             remove(KEY_TOKEN)
-            apply()
+            remove(KEY_USER_ID)
+            commit()
         }
     }
 

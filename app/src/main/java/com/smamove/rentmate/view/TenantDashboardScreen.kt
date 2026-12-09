@@ -31,6 +31,8 @@ import coil.compose.SubcomposeAsyncImage
 import com.smamove.rentmate.components.AiAssistantCard
 import com.smamove.rentmate.components.AppBottomNavigation
 import com.smamove.rentmate.components.AppButton
+import com.smamove.rentmate.components.MintGradientBackground
+import com.smamove.rentmate.components.RentMateCard
 import com.smamove.rentmate.components.StatusBadge
 import com.smamove.rentmate.data.local.TokenManager
 import com.smamove.rentmate.data.remote.ApiClient
@@ -94,12 +96,14 @@ fun TenantDashboardScreen(
             )
         }
     ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .verticalScroll(rememberScrollState())
+        MintGradientBackground(
+            modifier = Modifier.padding(paddingValues)
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+            ) {
             // ==================== TOP BAR ====================
             // [Profile Avatar (LEFT)] [Location Selector Pill (CENTER)] [Notification Button (RIGHT)]
             Row(
@@ -168,8 +172,9 @@ fun TenantDashboardScreen(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(20.dp),
-                        color = AppColors.SecondaryMint,
-                        border = BorderStroke(1.dp, AppColors.MintBorder),
+                        color = MaterialTheme.colorScheme.surface,
+                        shadowElevation = 2.dp,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                         modifier = Modifier.clickable { showLocationDialog = true }
                     ) {
                         Row(
@@ -277,14 +282,10 @@ fun TenantDashboardScreen(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // Highlight Card for Rent
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = AppColors.SurfaceLight
-                    ),
-                    border = BorderStroke(1.dp, AppColors.BorderLight)
+                // Highlight Card for Rent (Pure White Rounded Card with Soft Shadow)
+                RentMateCard(
+                    cornerRadius = 20.dp,
+                    elevation = 4.dp
                 ) {
                     Column(modifier = Modifier.padding(18.dp)) {
                         Row(
@@ -467,6 +468,7 @@ fun TenantDashboardScreen(
                 }
 
                 Spacer(modifier = Modifier.height(24.dp))
+            }
             }
         }
     }
@@ -679,20 +681,24 @@ private fun TenantQuickActionItem(
             .clickable { onClick() }
             .padding(vertical = 4.dp, horizontal = 2.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .size(54.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .background(AppColors.SecondaryMint)
-                .border(1.dp, AppColors.MintBorder, RoundedCornerShape(18.dp)),
-            contentAlignment = Alignment.Center
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.surface,
+            shadowElevation = 2.dp,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            modifier = Modifier.size(56.dp)
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = title,
-                tint = AppColors.PrimaryGreen,
-                modifier = Modifier.size(24.dp)
-            )
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = title,
+                    tint = AppColors.PrimaryGreen,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
         }
         Spacer(modifier = Modifier.height(8.dp))
         Text(
@@ -720,7 +726,7 @@ private fun OverviewGlanceCard(
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(

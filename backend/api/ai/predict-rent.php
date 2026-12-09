@@ -17,8 +17,14 @@ $userId = (int)$currentUser['id'];
 // 2. Validate & normalize inputs
 $input = get_request_data();
 
-$city = trim((string)($input['city'] ?? 'Pune'));
-$locality = trim((string)($input['locality'] ?? 'Baner'));
+$state = trim((string)($input['state'] ?? 'Tamil Nadu'));
+$district = trim((string)($input['district'] ?? ''));
+$city = trim((string)($input['city'] ?? 'Chennai'));
+$locality = trim((string)($input['locality'] ?? ''));
+$street = trim((string)($input['street'] ?? ''));
+$pinCode = trim((string)($input['pin_code'] ?? $input['pincode'] ?? ''));
+$latitude = isset($input['latitude']) && $input['latitude'] !== '' ? $input['latitude'] : null;
+$longitude = isset($input['longitude']) && $input['longitude'] !== '' ? $input['longitude'] : null;
 $propertyType = trim((string)($input['property_type'] ?? 'Apartment'));
 $bhk = (int)($input['bhk'] ?? $input['bedrooms'] ?? 2);
 $bathrooms = (int)($input['bathrooms'] ?? 2);
@@ -57,8 +63,17 @@ $errors = [];
 if (empty($city)) {
     $errors['city'] = 'City is required.';
 }
-if (empty($locality)) {
-    $errors['locality'] = 'Locality is required.';
+if (empty($locality) && empty($pinCode) && ($latitude === null || $longitude === null)) {
+    $errors['locality'] = 'Locality, PIN code, or map coordinates are required.';
+}
+if (!empty($pinCode) && !preg_match('/^\d{6}$/', $pinCode)) {
+    $errors['pin_code'] = 'PIN code must be exactly 6 numeric digits.';
+}
+if ($latitude !== null && (!is_numeric($latitude) || (float)$latitude < -90 || (float)$latitude > 90)) {
+    $errors['latitude'] = 'Latitude must be between -90 and 90.';
+}
+if ($longitude !== null && (!is_numeric($longitude) || (float)$longitude < -180 || (float)$longitude > 180)) {
+    $errors['longitude'] = 'Longitude must be between -180 and 180.';
 }
 if ($bhk < 1 || $bhk > 10) {
     $errors['bhk'] = 'BHK must be between 1 and 10.';
@@ -78,8 +93,14 @@ if (!empty($errors)) {
 $mlServiceUrl = getenv('ML_SERVICE_URL') ?: 'http://127.0.0.1:5000/predict-rent';
 
 $mlPayload = [
+    'state' => $state,
+    'district' => $district,
     'city' => $city,
     'locality' => $locality,
+    'street' => $street,
+    'pin_code' => $pinCode,
+    'latitude' => $latitude !== null ? (float)$latitude : null,
+    'longitude' => $longitude !== null ? (float)$longitude : null,
     'property_type' => $propertyType,
     'bhk' => $bhk,
     'bathrooms' => $bathrooms,
@@ -172,6 +193,10 @@ try {
     $predictionId = 0;
 }
 
+$locationInsights = isset($data['location_insights']) && is_array($data['location_insights']) ? $data['location_insights'] : null;
+$resolvedLocality = $locationInsights['locality'] ?? $locality;
+$resolvedCity = ucfirst((string)($locationInsights['city'] ?? $city));
+
 // 5. Return structured response to Android
 send_success('Rental price predicted successfully.', [
     'predictionId' => (string)$predictionId,
@@ -184,7 +209,8 @@ send_success('Rental price predicted successfully.', [
     'modelVersion' => $modelVersion,
     'confidence' => $confidence,
     'explanation' => $explanation,
-    'inputSummary' => "{$bhk} BHK {$propertyType} in {$locality}, {$city} ({$areaSqft} sq ft, {$furnishing})",
+    'inputSummary' => "{$bhk} BHK {$propertyType} in {$resolvedLocality}, {$resolvedCity} ({$areaSqft} sq ft, {$furnishing})",
     'predictionStatus' => 'Completed',
+    'locationInsights' => $locationInsights,
     'disclaimer' => 'This is an AI-generated statistical estimate based on recent housing rental market data, not an appraisal or guaranteed price.'
 ]);

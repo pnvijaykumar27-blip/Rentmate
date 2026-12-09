@@ -1,6 +1,7 @@
 package com.smamove.rentmate.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -427,32 +429,34 @@ fun AppBottomNavigation(
 
     Surface(
         color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 6.dp,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 6.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
             items.forEach { item ->
                 val isSelected = currentRoute == item.route
                 val tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                val pillBg = if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
 
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(14.dp))
                         .clickable { onNavigate(item.route) }
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f) else Color.Transparent)
-                            .padding(horizontal = 12.dp, vertical = 4.dp),
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(pillBg)
+                            .padding(horizontal = 14.dp, vertical = 5.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -462,7 +466,7 @@ fun AppBottomNavigation(
                             modifier = Modifier.size(22.dp)
                         )
                     }
-                    Spacer(modifier = Modifier.height(2.dp))
+                    Spacer(modifier = Modifier.height(3.dp))
                     Text(
                         text = item.label,
                         fontSize = 11.sp,
@@ -476,6 +480,75 @@ fun AppBottomNavigation(
 }
 
 /**
+ * Reusable Soft Mint Green Gradient Background with subtle decorative circles.
+ * Adapts cleanly to Light (#E8FFF2 -> #D5F7E5) and Dark (#121614 -> #17221D) themes.
+ */
+@Composable
+fun MintGradientBackground(
+    modifier: Modifier = Modifier,
+    showDecorativeShapes: Boolean = true,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val gradTop = AppColors.GradientTop
+    val gradMid = AppColors.GradientMiddle
+    val gradBottom = AppColors.GradientBottom
+    val shapeTint = AppColors.DecorativeShapeTint
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(gradTop, gradMid, gradBottom)
+                )
+            )
+    ) {
+        if (showDecorativeShapes) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                drawCircle(
+                    color = shapeTint,
+                    radius = size.width * 0.42f,
+                    center = Offset(x = size.width * 0.92f, y = size.height * 0.08f)
+                )
+                drawCircle(
+                    color = shapeTint.copy(alpha = shapeTint.alpha * 0.75f),
+                    radius = size.width * 0.32f,
+                    center = Offset(x = size.width * 0.08f, y = size.height * 0.34f)
+                )
+                drawCircle(
+                    color = shapeTint.copy(alpha = shapeTint.alpha * 0.65f),
+                    radius = size.width * 0.48f,
+                    center = Offset(x = size.width * 0.85f, y = size.height * 0.78f)
+                )
+            }
+        }
+        content()
+    }
+}
+
+/**
+ * Reusable Pure White Rounded Card with soft shadow and Soft Mint Grey border (#DCEBE3).
+ */
+@Composable
+fun RentMateCard(
+    modifier: Modifier = Modifier,
+    cornerRadius: Dp = 20.dp,
+    elevation: Dp = 3.dp,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(cornerRadius),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        elevation = CardDefaults.cardElevation(defaultElevation = elevation),
+        content = content
+    )
+}
+
+/**
  * Modern Green AI Assistant Promotional Card ("Smart Rental with AI Insights")
  */
 @Composable
@@ -483,25 +556,40 @@ fun AiAssistantCard(
     onTryPredictionClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val startEmerald = if (AppColors.IsLightTheme) Color(0xFF079B68) else Color(0xFF057A52)
+    val endEmerald = if (AppColors.IsLightTheme) Color(0xFF006B4F) else Color(0xFF044E3A)
+
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primary
+            containerColor = startEmerald
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(
-                    Brush.horizontalGradient(
-                        colors = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimaryContainer)
+                    Brush.linearGradient(
+                        colors = listOf(startEmerald, endEmerald)
                     )
                 )
-                .padding(20.dp)
         ) {
-            Column {
+            Canvas(modifier = Modifier.matchParentSize()) {
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.08f),
+                    radius = size.height * 0.65f,
+                    center = Offset(x = size.width * 0.92f, y = size.height * 0.15f)
+                )
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.05f),
+                    radius = size.height * 0.45f,
+                    center = Offset(x = size.width * 0.78f, y = size.height * 0.85f)
+                )
+            }
+
+            Column(modifier = Modifier.padding(20.dp)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically
                 ) {

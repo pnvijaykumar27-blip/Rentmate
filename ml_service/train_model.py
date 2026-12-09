@@ -19,7 +19,13 @@ from sklearn.pipeline import Pipeline
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 import joblib
 
-from preprocessing import build_column_transformer, extract_amenity_features, KNOWN_AMENITIES
+from preprocessing import (
+    build_column_transformer,
+    extract_amenity_features,
+    KNOWN_AMENITIES,
+    CATEGORICAL_FEATURES,
+    NUMERIC_FEATURES,
+)
 
 def load_and_clean_data(csv_path: str) -> pd.DataFrame:
     print(f"[*] Loading dataset from: {csv_path}")
@@ -34,12 +40,22 @@ def load_and_clean_data(csv_path: str) -> pd.DataFrame:
 
     # 2. Handle missing values
     df = df.dropna(subset=["monthly_rent", "area_sqft", "bhk"])
-    df["city"] = df["city"].fillna("pune").astype(str).str.strip().str.lower()
+    df["city"] = df["city"].fillna("chennai").astype(str).str.strip().str.lower()
+    df["locality"] = df["locality"].fillna("central").astype(str).str.strip().str.lower()
     df["property_type"] = df["property_type"].fillna("apartment").astype(str).str.strip().str.lower()
     df["furnishing"] = df["furnishing"].fillna("semi-furnished").astype(str).str.strip().str.lower()
     df["parking"] = df["parking"].fillna("covered").astype(str).str.strip().str.lower()
     df["property_age"] = df["property_age"].fillna(df["property_age"].median())
     df["bathrooms"] = df["bathrooms"].fillna(df["bhk"])
+
+    for col in [
+        "latitude", "longitude", "distance_to_center_km",
+        "metro_distance_km", "railway_distance_km",
+        "schools_nearby", "hospitals_nearby", "it_parks_nearby"
+    ]:
+        if col not in df.columns:
+            df[col] = 0.0
+        df[col] = pd.to_numeric(df[col], errors="coerce").fillna(df[col].median() if df[col].notna().any() else 0.0)
 
     # 3. Filter invalid / extreme values
     df = df[(df["monthly_rent"] >= 4000) & (df["monthly_rent"] <= 1500000)]
@@ -65,10 +81,7 @@ def load_and_clean_data(csv_path: str) -> pd.DataFrame:
 def train_and_evaluate(csv_path: str, output_model_path: str, metrics_path: str):
     df = load_and_clean_data(csv_path)
 
-    feature_cols = [
-        "city", "property_type", "furnishing", "parking",
-        "bhk", "bathrooms", "area_sqft", "property_age", "amenities_count"
-    ] + [f"amenity_{a.replace(' ', '_')}" for a in KNOWN_AMENITIES]
+    feature_cols = CATEGORICAL_FEATURES + NUMERIC_FEATURES
 
     X = df[feature_cols]
     y = df["monthly_rent"]
@@ -120,7 +133,7 @@ def train_and_evaluate(csv_path: str, output_model_path: str, metrics_path: str)
     print(f"[+] Model pipeline saved to: {output_model_path}")
 
     metrics = {
-        "model_version": "v1.0-rf",
+        "model_version": "v2.0-rf-geo",
         "algorithm": "RandomForestRegressor",
         "training_samples": len(X_train),
         "test_samples": len(X_test),

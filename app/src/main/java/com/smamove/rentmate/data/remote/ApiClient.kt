@@ -57,12 +57,19 @@ object ApiClient {
 
     private val authInterceptor = Interceptor { chain ->
         val originalRequest = chain.request()
+        val explicitAuth = originalRequest.header("Authorization")?.trim()
         val token = TokenManager.getToken()?.trim()
 
         val requestBuilder = originalRequest.newBuilder()
             .header("Accept", "application/json")
 
-        if (!token.isNullOrBlank()) {
+        if (!explicitAuth.isNullOrBlank()) {
+            val rawExplicit = explicitAuth.removePrefix("Bearer ").trim()
+            requestBuilder.header("Authorization", "Bearer $rawExplicit")
+            requestBuilder.header("X-Authorization", "Bearer $rawExplicit")
+            requestBuilder.header("X-Bearer-Token", rawExplicit)
+            Log.d(TAG, "Request [${originalRequest.method}] ${originalRequest.url} with explicit Bearer token (${rawExplicit.take(8)}...)")
+        } else if (!token.isNullOrBlank()) {
             requestBuilder.header("Authorization", "Bearer $token")
             requestBuilder.header("X-Authorization", "Bearer $token")
             requestBuilder.header("X-Bearer-Token", token)

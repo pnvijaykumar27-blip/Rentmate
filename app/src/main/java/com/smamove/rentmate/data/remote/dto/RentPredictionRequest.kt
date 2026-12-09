@@ -9,11 +9,29 @@ import com.google.gson.annotations.SerializedName
  * and forwarded to the Random Forest Regression ML microservice.
  */
 data class RentPredictionRequest(
+    @SerializedName("state")
+    val state: String = "Tamil Nadu",
+
+    @SerializedName("district")
+    val district: String = "",
+
     @SerializedName("city")
     val city: String,
 
     @SerializedName("locality")
     val locality: String,
+
+    @SerializedName("street")
+    val street: String = "",
+
+    @SerializedName("pin_code")
+    val pinCode: String = "",
+
+    @SerializedName("latitude")
+    val latitude: Double? = null,
+
+    @SerializedName("longitude")
+    val longitude: Double? = null,
 
     @SerializedName("property_type")
     val propertyType: String,

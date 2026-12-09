@@ -27,10 +27,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.smamove.rentmate.components.DependentLocationSelector
 import com.smamove.rentmate.data.local.TokenManager
 import com.smamove.rentmate.data.remote.dto.PredictionHistoryItemDto
 import com.smamove.rentmate.data.remote.dto.RentPredictionRequest
@@ -55,9 +57,20 @@ fun RentalPricePredictionScreen(
     val isLoading by viewModel.isLoading.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
 
-    // Form interactive state
-    var selectedCity by remember { mutableStateOf("Pune") }
-    var locality by remember { mutableStateOf("Baner") }
+    val context = LocalContext.current
+    // Form interactive state (defaults to Chennai, Tamil Nadu)
+    var selectedState by remember { mutableStateOf("Tamil Nadu") }
+    var selectedDistrict by remember { mutableStateOf("Chennai") }
+    var selectedCity by remember { mutableStateOf("Chennai") }
+    var locality by remember { mutableStateOf("T. Nagar") }
+    var streetArea by remember { mutableStateOf("") }
+    var pinCode by remember { mutableStateOf("600017") }
+    var latitude by remember { mutableStateOf<Double?>(null) }
+    var longitude by remember { mutableStateOf<Double?>(null) }
+    var isGeocoding by remember { mutableStateOf(false) }
+    var geocodeStatus by remember { mutableStateOf<String?>(null) }
+    var showHierarchicalSelector by remember { mutableStateOf(false) }
+
     var selectedPropertyType by remember { mutableStateOf("Apartment") }
     var selectedBhk by remember { mutableIntStateOf(2) }
     var selectedBathrooms by remember { mutableIntStateOf(2) }
@@ -86,11 +99,14 @@ fun RentalPricePredictionScreen(
         val currentToken = TokenManager.getToken()?.trim()
         val area = areaSqFtText.toDoubleOrNull() ?: 0.0
         val age = propertyAgeText.toIntOrNull() ?: 3
+        val cleanPin = pinCode.trim()
 
         if (currentToken.isNullOrBlank()) {
             localValidationError = "Authentication required (401): Please log in with your RentMate account to calculate rental estimates."
-        } else if (locality.isBlank()) {
-            localValidationError = "Please enter a locality or neighborhood."
+        } else if (locality.isBlank() && cleanPin.isBlank() && (latitude == null || longitude == null)) {
+            localValidationError = "Please select or enter a locality, PIN code, or map coordinates."
+        } else if (cleanPin.isNotEmpty() && (!cleanPin.all { it.isDigit() } || cleanPin.length != 6)) {
+            localValidationError = "Please enter a valid 6-digit numeric PIN code (e.g. 600017)."
         } else if (area < 100 || area > 20000) {
             localValidationError = "Built-up area must be between 100 and 20,000 sq ft."
         } else if (age < 0 || age > 100) {
@@ -98,8 +114,14 @@ fun RentalPricePredictionScreen(
         } else {
             coroutineScope.launch {
                 val request = RentPredictionRequest(
+                    state = selectedState,
+                    district = selectedDistrict,
                     city = selectedCity,
                     locality = locality.trim(),
+                    street = streetArea.trim(),
+                    pinCode = cleanPin,
+                    latitude = latitude,
+                    longitude = longitude,
                     propertyType = selectedPropertyType,
                     bhk = selectedBhk,
                     bathrooms = selectedBathrooms,
@@ -207,7 +229,7 @@ fun RentalPricePredictionScreen(
             // 1. City Selection
             SectionLabel(title = "City")
             Spacer(modifier = Modifier.height(8.dp))
-            val cities = listOf("Chennai", "Pune", "Mumbai", "Bangalore", "Delhi", "Hyderabad", "Kolkata")
+            val cities = listOf("Chennai", "Coimbatore", "Madurai", "Trichy", "Salem", "Vellore", "Tirunelveli", "Pune", "Mumbai", "Bangalore")
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -261,7 +283,7 @@ fun RentalPricePredictionScreen(
             ) {
                 SectionLabel(title = "Locality / Neighborhood")
                 Text(
-                    text = "5 Chennai Hubs",
+                    text = "${LocationHelper.CHENNAI_LOCATION_NAMES.size} Chennai Hubs",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     color = AppColors.Primary
@@ -287,6 +309,13 @@ fun RentalPricePredictionScreen(
                         modifier = Modifier.clickable {
                             locality = chennaiLoc
                             selectedCity = "Chennai"
+                            LocationHelper.CHENNAI_PREDEFINED_LOCATIONS.firstOrNull {
+                                it.locality.equals(chennaiLoc, ignoreCase = true)
+                            }?.let { match ->
+                                if (match.postalCode.isNotBlank()) pinCode = match.postalCode
+                            }
+                            latitude = null
+                            longitude = null
                         }
                     ) {
                         Row(
@@ -414,6 +443,10 @@ fun RentalPricePredictionScreen(
                                     .clickable {
                                         locality = sugg.locality
                                         selectedCity = sugg.city
+                                        selectedState = sugg.state
+                                        if (sugg.postalCode.isNotBlank()) pinCode = sugg.postalCode
+                                        latitude = null
+                                        longitude = null
                                     }
                                     .padding(horizontal = 12.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically
@@ -438,6 +471,195 @@ fun RentalPricePredictionScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Street / Area + PIN Code Row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedTextField(
+                    value = streetArea,
+                    onValueChange = { streetArea = it },
+                    label = { Text("Street / Landmark", fontSize = 12.sp) },
+                    placeholder = { Text("e.g. Usman Road", fontSize = 12.sp) },
+                    singleLine = true,
+                    modifier = Modifier.weight(1.25f),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = AppColors.Primary,
+                        unfocusedBorderColor = AppColors.CardBorder,
+                        focusedContainerColor = AppColors.SurfaceLight,
+                        unfocusedContainerColor = AppColors.SurfaceLight
+                    )
+                )
+
+                OutlinedTextField(
+                    value = pinCode,
+                    onValueChange = { raw -> pinCode = raw.filter { it.isDigit() }.take(6) },
+                    label = { Text("PIN Code", fontSize = 12.sp) },
+                    placeholder = { Text("600017", fontSize = 12.sp) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.weight(0.85f),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = AppColors.Primary,
+                        unfocusedBorderColor = AppColors.CardBorder,
+                        focusedContainerColor = AppColors.SurfaceLight,
+                        unfocusedContainerColor = AppColors.SurfaceLight
+                    )
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Geocode / Map Coordinates & Hierarchical TN Selector Controls
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        if (!isGeocoding) {
+                            isGeocoding = true
+                            geocodeStatus = null
+                            coroutineScope.launch {
+                                val gpsResult = LocationHelper.getCurrentLocation(context)
+                                if (gpsResult.isSuccess) {
+                                    val loc = gpsResult.getOrThrow()
+                                    latitude = loc.latitude
+                                    longitude = loc.longitude
+                                    if (loc.city.isNotBlank()) selectedCity = loc.city
+                                    if (loc.area.isNotBlank()) locality = loc.area
+                                    geocodeStatus = "GPS locked: ${String.format("%.4f, %.4f", loc.latitude, loc.longitude)}"
+                                } else {
+                                    val query = listOf(streetArea, locality, selectedCity, pinCode, selectedState)
+                                        .filter { it.isNotBlank() }
+                                        .joinToString(", ")
+                                    val geo = LocationHelper.geocodeAddress(context, query)
+                                    if (geo.isSuccess) {
+                                        val loc = geo.getOrThrow()
+                                        latitude = loc.latitude
+                                        longitude = loc.longitude
+                                        geocodeStatus = "Geocoded: ${String.format("%.4f, %.4f", loc.latitude, loc.longitude)}"
+                                    } else {
+                                        geocodeStatus = "Using verified spatial coordinates for $locality"
+                                    }
+                                }
+                                isGeocoding = false
+                            }
+                        }
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, AppColors.Primary.copy(alpha = 0.5f)),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    if (isGeocoding) {
+                        CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+                        Spacer(modifier = Modifier.width(6.dp))
+                    } else {
+                        Icon(
+                            imageVector = Icons.Outlined.MyLocation,
+                            contentDescription = null,
+                            tint = AppColors.Primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                    }
+                    Text(
+                        text = "Geocode / GPS",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = AppColors.Primary
+                    )
+                }
+
+                OutlinedButton(
+                    onClick = { showHierarchicalSelector = !showHierarchicalSelector },
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, AppColors.CardBorder),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Map,
+                        contentDescription = null,
+                        tint = AppColors.TextSecondary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = if (showHierarchicalSelector) "Hide TN Tree" else "State → Locality",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = AppColors.TextPrimary
+                    )
+                }
+            }
+
+            if (showHierarchicalSelector) {
+                Spacer(modifier = Modifier.height(10.dp))
+                DependentLocationSelector(
+                    selectedState = selectedState,
+                    selectedDistrict = selectedDistrict,
+                    selectedCity = selectedCity,
+                    selectedLocality = locality,
+                    onStateChange = { selectedState = it },
+                    onDistrictChange = { selectedDistrict = it },
+                    onCityChange = { selectedCity = it },
+                    onLocalityChange = { locName ->
+                        locality = locName
+                        LocationHelper.ALL_PREDEFINED_LOCATIONS.firstOrNull {
+                            it.locality.equals(locName, ignoreCase = true)
+                        }?.let { match ->
+                            if (match.postalCode.isNotBlank()) pinCode = match.postalCode
+                        }
+                        latitude = null
+                        longitude = null
+                    }
+                )
+            }
+
+            // Clear Selected Location Summary Pill
+            Spacer(modifier = Modifier.height(10.dp))
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f),
+                border = BorderStroke(1.dp, AppColors.MintBorder),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.PinDrop,
+                        contentDescription = null,
+                        tint = AppColors.Primary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Column {
+                        Text(
+                            text = "Selected: ${listOf(locality, selectedCity, selectedState).filter { it.isNotBlank() }.joinToString(", ")}" +
+                                if (pinCode.isNotBlank()) " · PIN $pinCode" else "",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = AppColors.TextPrimary
+                        )
+                        if (geocodeStatus != null) {
+                            Text(
+                                text = geocodeStatus!!,
+                                fontSize = 11.sp,
+                                color = AppColors.PrimaryDark
+                            )
                         }
                     }
                 }
@@ -567,6 +789,7 @@ fun RentalPricePredictionScreen(
                     }
                 }
             }
+
 
             Spacer(modifier = Modifier.height(18.dp))
 
@@ -1019,6 +1242,68 @@ private fun PredictionResultCard(result: RentalPredictionData) {
                     color = AppColors.TextSecondary,
                     lineHeight = 17.sp
                 )
+            }
+
+            // Location-Based Spatial Insights
+            result.locationInsights?.let { ins ->
+                Spacer(modifier = Modifier.height(14.dp))
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, AppColors.MintBorder),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Location-Based Insights",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = AppColors.PrimaryDark
+                            )
+                            if (ins.marketTier.isNotBlank()) {
+                                Text(
+                                    text = ins.marketTier,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = AppColors.Primary
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "${ins.locality}, ${ins.city.replaceFirstChar { it.uppercase() }} · PIN ${ins.pinCode}" +
+                                if (ins.latitude != null && ins.longitude != null) {
+                                    " (${String.format("%.4f, %.4f", ins.latitude, ins.longitude)})"
+                                } else "",
+                            fontSize = 11.sp,
+                            color = AppColors.TextPrimary,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Center: ${ins.distanceToCenterKm ?: 0.0} km · Metro: ${ins.metroDistanceKm ?: 0.0} km · Rail: ${ins.railwayDistanceKm ?: 0.0} km",
+                            fontSize = 11.sp,
+                            color = AppColors.TextSecondary
+                        )
+                        if (ins.nearestTransit.isNotBlank()) {
+                            Text(
+                                text = "Transit: ${ins.nearestTransit}",
+                                fontSize = 11.sp,
+                                color = AppColors.TextSecondary
+                            )
+                        }
+                        Text(
+                            text = "Nearby: ${ins.schoolsNearby} Schools · ${ins.hospitalsNearby} Hospitals · ${ins.itParksNearby} IT Parks",
+                            fontSize = 11.sp,
+                            color = AppColors.TextSecondary
+                        )
+                    }
+                }
             }
 
             // Disclaimer Note

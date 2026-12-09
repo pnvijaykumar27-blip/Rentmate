@@ -279,6 +279,23 @@ data class MessageDto(
     @SerializedName("isRead") val isRead: Boolean = true
 )
 
+data class LocationInsightsDto(
+    @SerializedName("locality") val locality: String = "",
+    @SerializedName("city") val city: String = "",
+    @SerializedName("district") val district: String = "",
+    @SerializedName("pin_code") val pinCode: String = "",
+    @SerializedName("latitude") val latitude: Double? = null,
+    @SerializedName("longitude") val longitude: Double? = null,
+    @SerializedName("distance_to_center_km") val distanceToCenterKm: Double? = null,
+    @SerializedName("metro_distance_km") val metroDistanceKm: Double? = null,
+    @SerializedName("railway_distance_km") val railwayDistanceKm: Double? = null,
+    @SerializedName("schools_nearby") val schoolsNearby: Int = 0,
+    @SerializedName("hospitals_nearby") val hospitalsNearby: Int = 0,
+    @SerializedName("it_parks_nearby") val itParksNearby: Int = 0,
+    @SerializedName("nearest_transit") val nearestTransit: String = "",
+    @SerializedName("market_tier") val marketTier: String = ""
+)
+
 data class RentalPredictionData(
     @SerializedName("predictionId") val predictionId: String = "",
     @SerializedName("predictedRent") val predictedRent: String = "",
@@ -292,6 +309,7 @@ data class RentalPredictionData(
     @SerializedName("explanation") val explanation: String = "",
     @SerializedName("inputSummary") val inputSummary: String = "",
     @SerializedName("predictionStatus") val predictionStatus: String = "",
+    @SerializedName("locationInsights") val locationInsights: LocationInsightsDto? = null,
     @SerializedName("disclaimer") val disclaimer: String = ""
 )
 

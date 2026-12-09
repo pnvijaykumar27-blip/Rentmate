@@ -36,6 +36,10 @@ class AuthViewModel : ViewModel() {
         return AuthRepository.loginAsync(email, password, role)
     }
 
+    suspend fun restoreBiometricSession(): Result<User> {
+        return AuthRepository.validateAndRestoreBiometricSession()
+    }
+
     suspend fun signUp(name: String, email: String, phone: String, role: UserRole, password: String): Result<User> {
         return AuthRepository.signUpAsync(name, email, phone, role, password)
     }

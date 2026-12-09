@@ -291,9 +291,85 @@ object AuthRepository {
                         _profileImageState.value = refreshed.profileImage
                         TokenManager.saveUser(refreshed)
                     }
+                } else if (response.code() == 401) {
+                    Log.w(TAG, "Stored session token is invalid or revoked (401). Clearing session.")
+                    TokenManager.clearSession()
+                    _currentUser.value = User()
+                    _profileImageState.value = ""
+                    PropertyRepository.clear()
+                    TenantRepository.clear()
+                    PaymentRepository.clear()
+                    MaintenanceRepository.clear()
+                    ChatRepository.clear()
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "Failed to refresh profile from database", e)
+            }
+        }
+    }
+
+    suspend fun validateAndRestoreBiometricSession(): Result<User> {
+        return withContext(Dispatchers.IO) {
+            _isLoading.value = true
+            _errorMessage.value = null
+            try {
+                val bioToken = TokenManager.getBiometricToken()
+                if (bioToken.isNullOrBlank()) {
+                    _isLoading.value = false
+                    return@withContext Result.failure(
+                        Exception("Please sign in with password first to enroll biometric login.")
+                    )
+                }
+
+                val response = ApiClient.apiService.getProfileWithToken("Bearer $bioToken")
+                if (response.isSuccessful && response.body()?.status == "success") {
+                    val u = response.body()?.data?.user
+                        ?: throw Exception("Invalid server response: missing user profile")
+
+                    TokenManager.saveToken(bioToken)
+                    val role = if (u.role.equals("landlord", ignoreCase = true)) UserRole.LANDLORD else UserRole.TENANT
+                    val restoredUser = User(
+                        id = u.id,
+                        name = u.name,
+                        email = u.email,
+                        phone = u.phone,
+                        role = role,
+                        propertyName = u.propertyName ?: "",
+                        unitDetails = u.unitDetails ?: "",
+                        monthlyRent = u.monthlyRent ?: "₹0",
+                        leaseEnds = u.leaseEnds ?: "",
+                        landlordName = u.landlordName ?: "",
+                        profileImage = u.profileImage ?: "",
+                        latitude = u.latitude,
+                        longitude = u.longitude,
+                        city = u.city ?: "",
+                        area = u.area ?: "",
+                        address = u.address ?: ""
+                    )
+                    _currentUser.value = restoredUser
+                    _profileImageState.value = restoredUser.profileImage
+                    TokenManager.saveUser(restoredUser)
+                    loadAllLiveUserData()
+                    _isLoading.value = false
+                    Result.success(restoredUser)
+                } else if (response.code() == 401) {
+                    TokenManager.clearBiometricCredentials()
+                    TokenManager.clearSession()
+                    _isLoading.value = false
+                    val msg = "Your previous session expired or was revoked. Please sign in with your password."
+                    _errorMessage.value = msg
+                    Result.failure(Exception(msg))
+                } else {
+                    _isLoading.value = false
+                    val msg = "Unable to verify biometric session (HTTP ${response.code()}). Please sign in with your password."
+                    _errorMessage.value = msg
+                    Result.failure(Exception(msg))
+                }
+            } catch (e: Exception) {
+                _isLoading.value = false
+                val msg = e.localizedMessage ?: "Failed to verify biometric session. Please sign in with your password."
+                _errorMessage.value = msg
+                Result.failure(Exception(msg))
             }
         }
     }
@@ -623,20 +699,25 @@ object AuthRepository {
     }
 
     fun logout() {
-        scope.launch {
-            try {
-                ApiClient.apiService.logout()
-            } catch (e: Exception) {
-                Log.w(TAG, "Logout remote call failed", e)
-            }
-            TokenManager.clearSession()
-        }
+        val tokenToRevoke = TokenManager.getToken()?.trim()
+        TokenManager.clearSession()
         _currentUser.value = User()
+        _profileImageState.value = ""
         PropertyRepository.clear()
         TenantRepository.clear()
         PaymentRepository.clear()
         MaintenanceRepository.clear()
         ChatRepository.clear()
+
+        if (!tokenToRevoke.isNullOrBlank()) {
+            scope.launch {
+                try {
+                    ApiClient.apiService.logoutWithToken("Bearer $tokenToRevoke")
+                } catch (e: Exception) {
+                    Log.w(TAG, "Logout remote call failed", e)
+                }
+            }
+        }
     }
 
     private fun loadAllLiveUserData() {
@@ -2046,9 +2127,9 @@ object RentalPredictionRepository {
             _isLoading.value = true
             _errorMessage.value = null
             try {
-                // Attach saved bearer token to request body as backup transport
+                // Always use the latest saved bearer token from TokenManager
                 val currentToken = TokenManager.getToken()?.trim()
-                val finalRequest = if (request.token.isNullOrBlank() && !currentToken.isNullOrBlank()) {
+                val finalRequest = if (!currentToken.isNullOrBlank()) {
                     request.copy(token = currentToken)
                 } else {
                     request
@@ -2075,6 +2156,7 @@ object RentalPredictionRepository {
                     val detailedMsg = when (code) {
                         400 -> serverMsg ?: "Validation error (400): Please check the property details."
                         401 -> {
+                            TokenManager.clearSession()
                             val detail = serverMsg ?: "Authentication token missing or invalid"
                             "Session unauthorized (401): $detail. Please log in again to continue."
                         }

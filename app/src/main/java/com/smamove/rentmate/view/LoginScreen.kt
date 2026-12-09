@@ -372,12 +372,7 @@ fun LoginScreen(
                             title = "RentMate Quick Unlock",
                             subtitle = "Verify fingerprint or face to sign in",
                             onSuccess = {
-                                val restoredUser = TokenManager.restoreBiometricSession()
-                                if (restoredUser != null) {
-                                    onBiometricLoginClick?.invoke()
-                                } else {
-                                    localError = "Please sign in with password first to enroll biometric login."
-                                }
+                                onBiometricLoginClick?.invoke()
                             },
                             onError = { _, errString ->
                                 localError = errString.toString()

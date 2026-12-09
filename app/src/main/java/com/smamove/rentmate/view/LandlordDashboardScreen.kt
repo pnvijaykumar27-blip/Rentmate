@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.smamove.rentmate.components.AppBottomNavigation
 import com.smamove.rentmate.components.AppTopHeader
+import com.smamove.rentmate.components.MintGradientBackground
 import com.smamove.rentmate.components.StatusBadge
 import com.smamove.rentmate.data.remote.dto.LandlordStatsDto
 import com.smamove.rentmate.model.MaintenanceRequest
@@ -77,12 +78,14 @@ fun LandlordDashboardScreen(
             )
         }
     ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .verticalScroll(rememberScrollState())
+        MintGradientBackground(
+            modifier = Modifier.padding(paddingValues)
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+            ) {
             AppTopHeader()
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -502,6 +505,7 @@ fun LandlordDashboardScreen(
 
                 Spacer(modifier = Modifier.height(24.dp))
             }
+            }
         }
     }
 }
@@ -517,7 +521,8 @@ private fun StatBox(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
-        color = if (isHighlight) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f) else MaterialTheme.colorScheme.surface,
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = if (isHighlight) 3.dp else 2.dp,
         border = BorderStroke(1.dp, if (isHighlight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
     ) {
         Row(
@@ -559,19 +564,24 @@ private fun LandlordQuickAction(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.clickable { onClick() }
     ) {
-        Box(
-            modifier = Modifier
-                .size(54.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(AppColors.Secondary),
-            contentAlignment = Alignment.Center
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surface,
+            shadowElevation = 2.dp,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            modifier = Modifier.size(54.dp)
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                tint = AppColors.Primary,
-                modifier = Modifier.size(24.dp)
-            )
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = AppColors.Primary,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
         }
         Spacer(modifier = Modifier.height(8.dp))
         Text(
@@ -593,8 +603,9 @@ private fun MaintStatCard(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(14.dp),
-        color = AppColors.SurfaceLight,
-        border = BorderStroke(1.dp, AppColors.CardBorder)
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 2.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Column(
             modifier = Modifier.padding(12.dp),

@@ -88,6 +88,31 @@ def predict():
             "message": "Field 'area_sqft' must be numeric."
         }), 400
 
+    # Validate PIN code if supplied
+    raw_pin = str(data.get("pin_code") or data.get("pincode") or "").strip()
+    if raw_pin and (not raw_pin.isdigit() or len(raw_pin) != 6):
+        return jsonify({
+            "status": "error",
+            "message": "Invalid PIN code. Please enter a valid 6-digit numeric PIN code."
+        }), 400
+
+    # Validate coordinates if supplied
+    for coord_key, min_v, max_v in [("latitude", -90.0, 90.0), ("longitude", -180.0, 180.0)]:
+        raw_coord = data.get(coord_key)
+        if raw_coord is not None and str(raw_coord).strip() != "":
+            try:
+                c_val = float(raw_coord)
+                if c_val < min_v or c_val > max_v:
+                    return jsonify({
+                        "status": "error",
+                        "message": f"Field '{coord_key}' is out of valid geographic range."
+                    }), 400
+            except (ValueError, TypeError):
+                return jsonify({
+                    "status": "error",
+                    "message": f"Field '{coord_key}' must be numeric."
+                }), 400
+
     try:
         result = predict_rental_price(data)
         return jsonify({

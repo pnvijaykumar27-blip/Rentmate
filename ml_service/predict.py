@@ -42,12 +42,12 @@ def get_model():
 
 def predict_rental_price(input_data: Dict[str, Any]) -> Dict[str, Any]:
     """
-    Executes rental price inference using the trained Random Forest model.
+    Executes location-aware rental price inference using the trained Random Forest model.
     """
     model, metrics = get_model()
 
-    # Preprocess & normalize input
-    df_single = normalize_single_input(input_data)
+    # Preprocess & normalize input + resolve spatial metadata
+    df_single, loc_meta = normalize_single_input(input_data)
 
     # Predict
     raw_pred = float(model.predict(df_single)[0])
@@ -55,31 +55,31 @@ def predict_rental_price(input_data: Dict[str, Any]) -> Dict[str, Any]:
     predicted_rent = float(round(raw_pred / 50.0) * 50)
     predicted_rent = max(4000.0, predicted_rent)
 
-    # Determine uncertainty range based on model evaluation metrics
-    rmse = metrics.get("rmse", predicted_rent * 0.08)
-    range_spread = min(0.12, max(0.06, (rmse / max(1.0, predicted_rent)) * 0.5))
+    # Determine uncertainty range based on evaluated model MAE
+    mae = float(metrics.get("mae", predicted_rent * 0.08))
+    range_spread = min(0.14, max(0.06, (mae / max(1.0, predicted_rent)) * 0.45))
 
     min_rent = float(round((predicted_rent * (1.0 - range_spread)) / 50.0) * 50)
     max_rent = float(round((predicted_rent * (1.0 + range_spread)) / 50.0) * 50)
 
-    # Confidence calculation
+    # Confidence calculation grounded in evaluated R²
     bhk = int(df_single["bhk"].iloc[0])
     area = float(df_single["area_sqft"].iloc[0])
-    city = str(df_single["city"].iloc[0]).capitalize()
+    city = str(loc_meta["city"]).title()
+    locality = str(loc_meta["locality"])
     prop_type = str(df_single["property_type"].iloc[0]).title()
     furnishing = str(df_single["furnishing"].iloc[0]).title()
     amenities_cnt = int(df_single["amenities_count"].iloc[0])
+    r2_pct = metrics.get("r2_percentage", 90.59)
 
-    confidence = "High (94%+ model fit)"
+    confidence = f"High ({r2_pct}% R² model fit)"
     if area > 4000 or bhk >= 5:
-        confidence = "Medium (Luxury/High-area segment)"
-
-    raw_locality = str(input_data.get("locality") or input_data.get("area") or "").strip()
-    location_str = f"{raw_locality}, {city}" if raw_locality else city
+        confidence = f"Medium ({r2_pct}% R² · Luxury segment)"
 
     explanation = (
-        f"Key rental drivers: {bhk} BHK {prop_type} spanning {int(area)} sq ft in {location_str}. "
-        f"{furnishing} condition and {amenities_cnt} verified amenities strongly influence this valuation."
+        f"Location & property drivers: {bhk} BHK {prop_type} ({int(area)} sq ft) in {locality}, {city} "
+        f"(PIN {loc_meta['pin_code']}, {loc_meta['distance_to_center_km']} km from center, "
+        f"{loc_meta['metro_distance_km']} km to Metro). {furnishing} condition with {amenities_cnt} amenities."
     )
 
     return {
@@ -89,7 +89,8 @@ def predict_rental_price(input_data: Dict[str, Any]) -> Dict[str, Any]:
         "currency": "INR",
         "confidence": confidence,
         "explanation": explanation,
-        "model_version": metrics.get("model_version", "v1.0-rf"),
+        "model_version": metrics.get("model_version", "v2.0-rf-geo"),
         "prediction_status": "Success",
-        "disclaimer": "This is an AI-generated statistical estimate based on recent housing rental market data, not an appraisal or guaranteed price."
+        "location_insights": loc_meta,
+        "disclaimer": "This is an AI-generated statistical estimate based on location and housing rental market data, not an appraisal or guaranteed price."
     }

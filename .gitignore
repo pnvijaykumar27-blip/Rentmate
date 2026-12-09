@@ -22,4 +22,13 @@ venv/
 ml_service/venv/
 .venv/
 
+# Web application local dependencies, environment, and generated build output
+node_modules/
+dist/
+.env
+!.env.example
+*.tsbuildinfo
+web-app/vite.config.js
+web-app/vite.config.d.ts
+
 

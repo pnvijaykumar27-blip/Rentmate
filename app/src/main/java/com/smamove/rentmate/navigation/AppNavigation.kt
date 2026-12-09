@@ -117,15 +117,20 @@ fun AppNavigation(
                     }
                 },
                 onBiometricLoginClick = {
-                    dashboardViewModel.refreshData()
-                    propertyViewModel.refresh()
-                    tenantViewModel.refresh()
-                    paymentViewModel.refresh()
-                    maintenanceViewModel.refresh()
-                    chatViewModel.refreshConversations()
+                    coroutineScope.launch {
+                        val result = authViewModel.restoreBiometricSession()
+                        if (result.isSuccess) {
+                            dashboardViewModel.refreshData()
+                            propertyViewModel.refresh()
+                            tenantViewModel.refresh()
+                            paymentViewModel.refresh()
+                            maintenanceViewModel.refresh()
+                            chatViewModel.refreshConversations()
 
-                    navController.navigate(Screen.Dashboard.route) {
-                        popUpTo(Screen.Welcome.route) { inclusive = true }
+                            navController.navigate(Screen.Dashboard.route) {
+                                popUpTo(Screen.Welcome.route) { inclusive = true }
+                            }
+                        }
                     }
                 },
                 onSignUpClick = {

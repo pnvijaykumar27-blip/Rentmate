@@ -18,8 +18,14 @@ interface ApiService {
     @GET("auth/me.php")
     suspend fun getProfile(): Response<ApiResponse<UserDataWrapper>>
 
+    @GET("auth/me.php")
+    suspend fun getProfileWithToken(@Header("Authorization") bearerToken: String): Response<ApiResponse<UserDataWrapper>>
+
     @POST("auth/logout.php")
     suspend fun logout(): Response<ApiResponse<EmptyData>>
+
+    @POST("auth/logout.php")
+    suspend fun logoutWithToken(@Header("Authorization") bearerToken: String): Response<ApiResponse<EmptyData>>
 
     @POST("auth/change-password.php")
     suspend fun changePassword(@Body request: ChangePasswordRequest): Response<ApiResponse<EmptyData>>

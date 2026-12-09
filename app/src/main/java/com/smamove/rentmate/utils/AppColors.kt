@@ -7,10 +7,37 @@ import androidx.compose.ui.graphics.Color
 import com.smamove.rentmate.ui.theme.*
 
 object AppColors {
-    // Raw Brand Constants (Clean Minimal - Green & White)
+    // Brand & Gradient Helpers (Mint Green + Emerald Green)
     val BrandGreen = RentMateLightPrimary
     val BrandGreenDark = RentMateLightOnPrimaryContainer
     val BrandMint = RentMateLightPrimaryContainer
+    val SoftMintBackground = RentMateLightBackground
+    val LightGreenSecondary = RentMateLightSecondary
+
+    val IsLightTheme: Boolean
+        @Composable
+        @ReadOnlyComposable
+        get() = MaterialTheme.colorScheme.background == RentMateLightBackground
+
+    val GradientTop: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = if (IsLightTheme) RentMateLightBackground else Color(0xFF121614)
+
+    val GradientMiddle: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = if (IsLightTheme) RentMateLightSecondary else Color(0xFF17221D)
+
+    val GradientBottom: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = if (IsLightTheme) RentMateLightBackground else Color(0xFF121614)
+
+    val DecorativeShapeTint: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = if (IsLightTheme) RentMateLightPrimary.copy(alpha = 0.08f) else RentMateDarkPrimary.copy(alpha = 0.06f)
 
     // Theme-Aware Dynamic Getters backed by MaterialTheme.colorScheme
     val Primary: Color

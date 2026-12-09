@@ -1,12 +1,12 @@
 {
-  "model_version": "v1.0-rf",
+  "model_version": "v2.0-rf-geo",
   "algorithm": "RandomForestRegressor",
-  "training_samples": 3600,
-  "test_samples": 900,
-  "mae": 12623.26,
-  "rmse": 24174.03,
-  "r2_score": 0.8502,
-  "r2_percentage": 85.02,
+  "training_samples": 4588,
+  "test_samples": 1147,
+  "mae": 7801.53,
+  "rmse": 21215.83,
+  "r2_score": 0.9059,
+  "r2_percentage": 90.59,
   "target_currency": "INR",
-  "feature_count": 16
+  "feature_count": 25
 }

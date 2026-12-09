@@ -40,29 +40,36 @@ object LocationHelper {
     private const val TAG = "LocationHelper"
 
     val CHENNAI_PREDEFINED_LOCATIONS = listOf(
-        PredefinedLocation("Poonamallee", "Chennai", "Tamil Nadu", "600056"),
         PredefinedLocation("T. Nagar", "Chennai", "Tamil Nadu", "600017"),
         PredefinedLocation("Anna Nagar", "Chennai", "Tamil Nadu", "600040"),
+        PredefinedLocation("Velachery", "Chennai", "Tamil Nadu", "600042"),
+        PredefinedLocation("Adyar", "Chennai", "Tamil Nadu", "600020"),
+        PredefinedLocation("Tambaram", "Chennai", "Tamil Nadu", "600045"),
         PredefinedLocation("West Tambaram", "Chennai", "Tamil Nadu", "600045"),
-        PredefinedLocation("Tambaram", "Chennai", "Tamil Nadu", "600045")
+        PredefinedLocation("Poonamallee", "Chennai", "Tamil Nadu", "600056"),
+        PredefinedLocation("Porur", "Chennai", "Tamil Nadu", "600116"),
+        PredefinedLocation("OMR", "Chennai", "Tamil Nadu", "600097"),
+        PredefinedLocation("Sholinganallur", "Chennai", "Tamil Nadu", "600119"),
+        PredefinedLocation("Perungudi", "Chennai", "Tamil Nadu", "600096"),
+        PredefinedLocation("Chromepet", "Chennai", "Tamil Nadu", "600044"),
+        PredefinedLocation("Guindy", "Chennai", "Tamil Nadu", "600032"),
+        PredefinedLocation("Pallavaram", "Chennai", "Tamil Nadu", "600043")
     )
 
     val OTHER_PREDEFINED_LOCATIONS = listOf(
-        PredefinedLocation("Baner", "Pune", "Maharashtra", "411045"),
-        PredefinedLocation("Wakad", "Pune", "Maharashtra", "411057"),
-        PredefinedLocation("Aundh", "Pune", "Maharashtra", "411007"),
-        PredefinedLocation("Kothrud", "Pune", "Maharashtra", "411038")
+        PredefinedLocation("RS Puram", "Coimbatore", "Tamil Nadu", "641002"),
+        PredefinedLocation("Peelamedu", "Coimbatore", "Tamil Nadu", "641004"),
+        PredefinedLocation("Anna Nagar Madurai", "Madurai", "Tamil Nadu", "625020"),
+        PredefinedLocation("Thillai Nagar", "Trichy", "Tamil Nadu", "620018"),
+        PredefinedLocation("Fairlands", "Salem", "Tamil Nadu", "636016"),
+        PredefinedLocation("Katpadi", "Vellore", "Tamil Nadu", "632007"),
+        PredefinedLocation("Palayamkottai", "Tirunelveli", "Tamil Nadu", "627002"),
+        PredefinedLocation("Baner", "Pune", "Maharashtra", "411045")
     )
 
     val ALL_PREDEFINED_LOCATIONS = CHENNAI_PREDEFINED_LOCATIONS + OTHER_PREDEFINED_LOCATIONS
 
-    val CHENNAI_LOCATION_NAMES = listOf(
-        "Poonamallee",
-        "T. Nagar",
-        "Anna Nagar",
-        "West Tambaram",
-        "Tambaram"
-    )
+    val CHENNAI_LOCATION_NAMES = CHENNAI_PREDEFINED_LOCATIONS.map { it.locality }
 
     fun filterLocations(query: String): List<PredefinedLocation> {
         val q = query.trim().lowercase(Locale.getDefault())
@@ -168,6 +175,58 @@ object LocationHelper {
                 )
             } catch (e: Exception) {
                 Log.e(TAG, "getCurrentLocation failed", e)
+                Result.failure(e)
+            }
+        }
+    }
+
+    suspend fun geocodeAddress(context: Context, query: String): Result<UserLocation> {
+        val cleanQuery = query.trim()
+        if (cleanQuery.isBlank()) {
+            return Result.failure(IllegalArgumentException("Enter a locality or PIN code to geocode."))
+        }
+        return withContext(Dispatchers.IO) {
+            try {
+                if (!Geocoder.isPresent()) {
+                    return@withContext Result.failure(IllegalStateException("Geocoder is unavailable on this device."))
+                }
+                val geocoder = Geocoder(context, Locale.getDefault())
+                val addresses: List<Address>? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    suspendCancellableCoroutine { continuation ->
+                        geocoder.getFromLocationName(cleanQuery, 1, object : Geocoder.GeocodeListener {
+                            override fun onGeocode(results: MutableList<Address>) {
+                                if (continuation.isActive) continuation.resume(results)
+                            }
+
+                            override fun onError(errorMessage: String?) {
+                                if (continuation.isActive) continuation.resume(emptyList())
+                            }
+                        })
+                    }
+                } else {
+                    @Suppress("DEPRECATION")
+                    geocoder.getFromLocationName(cleanQuery, 1)
+                }
+
+                val first = addresses?.firstOrNull()
+                    ?: return@withContext Result.failure(Exception("Could not resolve coordinates for \"$cleanQuery\"."))
+
+                val city = first.locality ?: first.subAdminArea ?: first.adminArea ?: "Chennai"
+                val area = first.subLocality ?: first.thoroughfare ?: first.featureName ?: cleanQuery
+                val addressLines = (0..first.maxAddressLineIndex).mapNotNull { first.getAddressLine(it) }
+                val fullAddress = addressLines.joinToString(", ").ifBlank { cleanQuery }
+
+                Result.success(
+                    UserLocation(
+                        latitude = first.latitude,
+                        longitude = first.longitude,
+                        city = city,
+                        area = area,
+                        address = fullAddress
+                    )
+                )
+            } catch (e: Exception) {
+                Log.w(TAG, "geocodeAddress exception: ${e.message}")
                 Result.failure(e)
             }
         }
