@@ -54,7 +54,8 @@ jobs:
 
       - name: Report security check status
         if: always()
-        run: echo "### Backend Security Testing Result: ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          echo "### Backend Security Testing Result: ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload security reports
         if: always()

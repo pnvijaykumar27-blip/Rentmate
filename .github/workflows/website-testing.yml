@@ -89,7 +89,8 @@ jobs:
 
       - name: Report Selenium status in job summary
         if: always()
-        run: echo "### Website Selenium Testing Result: ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          echo "### Website Selenium Testing Result: ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload Selenium reports
         if: always()
