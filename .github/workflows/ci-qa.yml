@@ -1,0 +1,126 @@
+name: RentMate AI - QA Automation & CI
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+  workflow_dispatch:
+    inputs:
+      run_load_test:
+        description: "Run k6 load test against staging"
+        required: false
+        default: "false"
+      run_zap_scan:
+        description: "Run OWASP ZAP baseline scan against staging"
+        required: false
+        default: "false"
+
+jobs:
+  web-build:
+    name: React Web Typecheck & Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: web-app/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+
+  android-build:
+    name: Android Debug APK Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+      - name: Build Debug APK
+        run: ./gradlew compileDebugKotlin assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rentmate-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+
+  php-api-and-security-baseline:
+    name: PHP API & Non-Destructive Security Baseline
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+          MYSQL_DATABASE: rentmate_db
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      DB_HOST: "127.0.0.1"
+      DB_PORT: "3306"
+      DB_NAME: "rentmate_db"
+      DB_USER: "root"
+      DB_PASS: ""
+      RENTMATE_API_URL: "http://127.0.0.1:8000/api"
+      RENTMATE_QA_PASSWORD: ${{ secrets.QA_TEST_PASSWORD || 'QaPass@1234' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          extensions: pdo, pdo_mysql, curl, mbstring, fileinfo
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: PHP Lint
+        run: find backend -name "*.php" -print0 | xargs -0 -n1 php -l
+      - name: Import Schema into MySQL 8.4
+        run: mysql -h 127.0.0.1 -u root rentmate_db < backend/schema.sql
+      - name: Start PHP Built-in Server
+        run: |
+          nohup php -S 127.0.0.1:8000 -t backend > /tmp/php.log 2>&1 &
+          sleep 2
+      - name: Install Python QA Dependencies
+        run: pip install pytest requests pillow selenium openpyxl
+      - name: Run API Test Suite (excluding ML/OCR when ML service offline)
+        run: pytest testing/api/test_api_suite.py -k "not test_api_050" -v --junitxml=testing/reports/api_junit.xml
+      - name: Run Non-Destructive Security Baseline
+        run: pytest testing/security/test_security_owasp.py -v --junitxml=testing/reports/security_junit.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-test-reports
+          path: testing/reports/
+
+  staging-load-and-zap:
+    name: Staging Load & OWASP ZAP (Manual Dispatch Only)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run k6 Load Test
+        if: github.event.inputs.run_load_test == 'true'
+        uses: grafana/k6-action@v0.3.1
+        with:
+          filename: testing/load/k6_load_test.js
+        env:
+          RENTMATE_API_URL: ${{ secrets.STAGING_API_URL }}
+      - name: Run OWASP ZAP Baseline
+        if: github.event.inputs.run_zap_scan == 'true'
+        uses: zaproxy/action-baseline@v0.12.0
+        with:
+          target: ${{ secrets.STAGING_WEB_URL }}
+          allow_issue_writing: false

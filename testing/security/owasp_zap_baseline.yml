@@ -1,0 +1,32 @@
+# OWASP ZAP Baseline Configuration for RentMate AI (Staging Only)
+# Run via Docker:
+#   docker run --rm -v ${PWD}:/zap/wrk/:rw ghcr.io/zaproxy/zaproxy:stable \
+#     zap-baseline.py -t http://host.docker.internal:8000/api/properties/index.php -r zap_baseline_report.html
+
+env:
+  contexts:
+    - name: "RentMate AI Staging"
+      urls:
+        - "http://127.0.0.1:8000/api"
+        - "http://localhost:5173"
+      includePaths:
+        - "http://127.0.0.1:8000/api/.*"
+        - "http://localhost:5173/.*"
+      excludePaths:
+        - "http://127.0.0.1:8000/api/auth/logout.php"
+parameters:
+  failOnError: true
+  progressToStdout: true
+jobs:
+  - type: passiveScan-config
+    parameters:
+      maxAlertsPerRule: 10
+  - type: spider
+    parameters:
+      maxDuration: 2
+  - type: passiveScan-wait
+  - type: report
+    parameters:
+      template: "traditional-html"
+      reportDir: "/zap/wrk/testing/reports"
+      reportFile: "zap_baseline_report.html"

@@ -1,0 +1,7 @@
+# Bandit configuration for Python ML & QA services
+exclude_dirs:
+  - venv
+  - .venv
+  - __pycache__
+skips:
+  - B101

@@ -1,0 +1,23 @@
+name: Load and Performance Testing
+
+on:
+  workflow_dispatch:
+    inputs:
+      allow_300_vu:
+        description: "Allow 300 VU stress stage on approved staging environment"
+        required: false
+        default: "false"
+
+jobs:
+  k6-staging-load:
+    name: k6 Controlled Staging Load Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run k6 Load Suite
+        uses: grafana/k6-action@v0.3.1
+        with:
+          filename: testing/performance/scenarios/k6_load_suite.js
+        env:
+          RENTMATE_API_URL: ${{ secrets.STAGING_API_URL }}
+          ALLOW_300_VU: ${{ github.event.inputs.allow_300_vu }}

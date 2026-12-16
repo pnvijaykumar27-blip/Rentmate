@@ -1,0 +1,39 @@
+{
+  "base_url": "http://127.0.0.1:8000/api",
+  "executed_at": "2026-12-16 08:37:32",
+  "results": [
+    {
+      "endpoint": "/properties/index.php?limit=10&page=1",
+      "concurrency": 10,
+      "total_requests": 30,
+      "errors": 0,
+      "error_rate_pct": 0.0,
+      "rps": 65.41,
+      "p50_ms": 142.4,
+      "p95_ms": 159.1,
+      "p99_ms": 160.68
+    },
+    {
+      "endpoint": "/properties/index.php?limit=10&page=1",
+      "concurrency": 50,
+      "total_requests": 100,
+      "errors": 0,
+      "error_rate_pct": 0.0,
+      "rps": 83.73,
+      "p50_ms": 489.88,
+      "p95_ms": 814.35,
+      "p99_ms": 818.86
+    },
+    {
+      "endpoint": "/properties/index.php?limit=10&page=1",
+      "concurrency": 100,
+      "total_requests": 150,
+      "errors": 0,
+      "error_rate_pct": 0.0,
+      "rps": 100.37,
+      "p50_ms": 493.33,
+      "p95_ms": 1068.09,
+      "p99_ms": 1105.06
+    }
+  ]
+}

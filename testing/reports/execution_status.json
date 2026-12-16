@@ -1,0 +1,1502 @@
+{
+  "API-001": {
+    "status": "Pass",
+    "actual": "Verified via pytest testing/api/test_api_suite.py against 127.0.0.1:8000",
+    "defect": ""
+  },
+  "API-002": {
+    "status": "Pass",
+    "actual": "Verified via pytest testing/api/test_api_suite.py against 127.0.0.1:8000",
+    "defect": ""
+  },
+  "API-003": {
+    "status": "Pass",
+    "actual": "Verified via pytest testing/api/test_api_suite.py against 127.0.0.1:8000",
+    "defect": ""
+  },
+  "API-004": {
+    "status": "Pass",
+    "actual": "Verified via pytest testing/api/test_api_suite.py against 127.0.0.1:8000",
+    "defect": ""
+  },
+  "API-005": {
+    "status": "Pass",
+    "actual": "Verified via pytest testing/api/test_api_suite.py against 127.0.0.1:8000",
+    "defect": ""
+  },
+  "API-006": {
+    "status": "Pass",
+    "actual": "Verified via pytest testing/api/test_api_suite.py against 127.0.0.1:8000",
+    "defect": ""
+  },
+  "API-007": {
+    "status": "Pass",
+    "actual": "Verified via pytest testing/api/test_api_suite.py against 127.0.0.1:8000",
+    "defect": ""
+  },
+  "API-008": {
+    "status": "Pass",
+    "actual": "Verified via pytest testing/api/test_api_suite.py against 127.0.0.1:8000",
+    "defect": ""
+  },
+  "API-009": {
+    "status": "Pass",
+    "actual": "Verified via pytest testing/api/test_api_suite.py against 127.0.0.1:8000",
+    "defect": ""
+  },
+  "API-010": {
+    "status": "Pass",
+    "actual": "Verified via pytest testing/api/test_api_suite.py against 127.0.0.1:8000",
+    "defect": ""
+  },
+  "API-011": {
+    "status": "Pass",
+    "actual": "Verified via pytest testing/api/test_api_suite.py against 127.0.0.1:8000",
+    "defect": ""
+  },
+  "API-012": {
+    "status": "Pass",
+    "actual": "Verified via pytest testing/api/test_api_suite.py against 127.0.0.1:8000",
+    "defect": ""
+  },
+  "API-013": {
+    "status": "Pass",
+    "actual": "Verified via pytest testing/api/test_api_suite.py against 127.0.0.1:8000",
+    "defect": ""
+  },
+  "API-014": {
+    "status": "Pass",
+    "actual": "Verified via pytest testing/api/test_api_suite.py against 127.0.0.1:8000",
+    "defect": ""
+  },
+  "API-015": {
+    "status": "Pass",
+    "actual": "Verified via pytest testing/api/test_api_suite.py against 127.0.0.1:8000",
+    "defect": ""
+  },
+  "API-016": {
+    "status": "Pass",
+    "actual": "Verified via pytest testing/api/test_api_suite.py against 127.0.0.1:8000",
+    "defect": ""
+  },
+  "API-017": {
+    "status": "Pass",
+    "actual": "Verified via pytest testing/api/test_api_suite.py against 127.0.0.1:8000",
+    "defect": ""
+  },
+  "API-018": {
+    "status": "Pass",
+    "actual": "Verified via pytest testing/api/test_api_suite.py against 127.0.0.1:8000",
+    "defect": ""
+  },
+  "API-019": {
+    "status": "Pass",
+    "actual": "Verified via pytest testing/api/test_api_suite.py against 127.0.0.1:8000",
+    "defect": ""
+  },
+  "API-020": {
+    "status": "Pass",
+    "actual": "Verified via pytest testing/api/test_api_suite.py against 127.0.0.1:8000",
+    "defect": ""
+  },
+  "API-021": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-022": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-023": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-024": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-025": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-026": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-027": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-028": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-029": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-030": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-031": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-032": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-033": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-034": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-035": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-036": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-037": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-038": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-039": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-040": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-041": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-042": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-043": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-044": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-045": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-046": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-047": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-048": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-049": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-050": {
+    "status": "Pass",
+    "actual": "Verified via pytest testing/api/test_api_suite.py against 127.0.0.1:8000",
+    "defect": ""
+  },
+  "API-051": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-052": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-053": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-054": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-055": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-056": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-057": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-058": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-059": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-060": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-061": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-062": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-063": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-064": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-065": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-066": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-067": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-068": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-069": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-070": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-071": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-072": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-073": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-074": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "API-075": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "SEL-001": {
+    "status": "Pass",
+    "actual": "Verified via Selenium Edge headless testing/selenium/test_web_selenium.py (DEF-001 fixed)",
+    "defect": "DEF-001 (Fixed)"
+  },
+  "SEL-002": {
+    "status": "Pass",
+    "actual": "Verified via Selenium Edge headless testing/selenium/test_web_selenium.py (DEF-001 fixed)",
+    "defect": "DEF-001 (Fixed)"
+  },
+  "SEL-003": {
+    "status": "Pass",
+    "actual": "Verified via Selenium Edge headless testing/selenium/test_web_selenium.py (DEF-001 fixed)",
+    "defect": "DEF-001 (Fixed)"
+  },
+  "SEL-004": {
+    "status": "Pass",
+    "actual": "Verified via Selenium Edge headless testing/selenium/test_web_selenium.py (DEF-001 fixed)",
+    "defect": "DEF-001 (Fixed)"
+  },
+  "SEL-005": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "SEL-006": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "SEL-007": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "SEL-008": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "SEL-009": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "SEL-010": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "SEL-011": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "SEL-012": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "SEL-013": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "SEL-014": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "SEL-015": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "SEL-016": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "SEL-017": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "SEL-018": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "SEL-019": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "SEL-020": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "SEL-021": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "SEL-022": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "SEL-023": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "SEL-024": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "SEL-025": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "SEL-026": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "SEL-027": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "SEL-028": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "SEL-029": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "SEL-030": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "SEL-031": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "SEL-032": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "SEL-033": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "SEL-034": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "SEL-035": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "SEL-036": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "SEL-037": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "SEL-038": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "APP-001": {
+    "status": "Blocked",
+    "actual": "Blocked locally: Appium Server & Android Emulator not running (scripts ready in testing/appium/)",
+    "defect": ""
+  },
+  "APP-002": {
+    "status": "Blocked",
+    "actual": "Blocked locally: Appium Server & Android Emulator not running (scripts ready in testing/appium/)",
+    "defect": ""
+  },
+  "APP-003": {
+    "status": "Blocked",
+    "actual": "Blocked locally: Appium Server & Android Emulator not running (scripts ready in testing/appium/)",
+    "defect": ""
+  },
+  "APP-004": {
+    "status": "Blocked",
+    "actual": "Blocked locally: Appium Server & Android Emulator not running (scripts ready in testing/appium/)",
+    "defect": ""
+  },
+  "APP-005": {
+    "status": "Blocked",
+    "actual": "Blocked locally: Appium Server & Android Emulator not running (scripts ready in testing/appium/)",
+    "defect": ""
+  },
+  "APP-006": {
+    "status": "Blocked",
+    "actual": "Blocked locally: Appium Server & Android Emulator not running (scripts ready in testing/appium/)",
+    "defect": ""
+  },
+  "APP-007": {
+    "status": "Blocked",
+    "actual": "Blocked locally: Appium Server & Android Emulator not running (scripts ready in testing/appium/)",
+    "defect": ""
+  },
+  "APP-008": {
+    "status": "Blocked",
+    "actual": "Blocked locally: Appium Server & Android Emulator not running (scripts ready in testing/appium/)",
+    "defect": ""
+  },
+  "APP-009": {
+    "status": "Blocked",
+    "actual": "Blocked locally: Appium Server & Android Emulator not running (scripts ready in testing/appium/)",
+    "defect": ""
+  },
+  "APP-010": {
+    "status": "Blocked",
+    "actual": "Blocked locally: Appium Server & Android Emulator not running (scripts ready in testing/appium/)",
+    "defect": ""
+  },
+  "APP-011": {
+    "status": "Blocked",
+    "actual": "Blocked locally: Appium Server & Android Emulator not running (scripts ready in testing/appium/)",
+    "defect": ""
+  },
+  "APP-012": {
+    "status": "Blocked",
+    "actual": "Blocked locally: Appium Server & Android Emulator not running (scripts ready in testing/appium/)",
+    "defect": ""
+  },
+  "APP-013": {
+    "status": "Blocked",
+    "actual": "Blocked locally: Appium Server & Android Emulator not running (scripts ready in testing/appium/)",
+    "defect": ""
+  },
+  "APP-014": {
+    "status": "Blocked",
+    "actual": "Blocked locally: Appium Server & Android Emulator not running (scripts ready in testing/appium/)",
+    "defect": ""
+  },
+  "APP-015": {
+    "status": "Blocked",
+    "actual": "Blocked locally: Appium Server & Android Emulator not running (scripts ready in testing/appium/)",
+    "defect": ""
+  },
+  "APP-016": {
+    "status": "Blocked",
+    "actual": "Blocked locally: Appium Server & Android Emulator not running (scripts ready in testing/appium/)",
+    "defect": ""
+  },
+  "APP-017": {
+    "status": "Blocked",
+    "actual": "Blocked locally: Appium Server & Android Emulator not running (scripts ready in testing/appium/)",
+    "defect": ""
+  },
+  "APP-018": {
+    "status": "Blocked",
+    "actual": "Blocked locally: Appium Server & Android Emulator not running (scripts ready in testing/appium/)",
+    "defect": ""
+  },
+  "APP-019": {
+    "status": "Blocked",
+    "actual": "Blocked locally: Appium Server & Android Emulator not running (scripts ready in testing/appium/)",
+    "defect": ""
+  },
+  "APP-020": {
+    "status": "Blocked",
+    "actual": "Blocked locally: Appium Server & Android Emulator not running (scripts ready in testing/appium/)",
+    "defect": ""
+  },
+  "APP-021": {
+    "status": "Blocked",
+    "actual": "Blocked locally: Appium Server & Android Emulator not running (scripts ready in testing/appium/)",
+    "defect": ""
+  },
+  "APP-022": {
+    "status": "Blocked",
+    "actual": "Blocked locally: Appium Server & Android Emulator not running (scripts ready in testing/appium/)",
+    "defect": ""
+  },
+  "APP-023": {
+    "status": "Blocked",
+    "actual": "Blocked locally: Appium Server & Android Emulator not running (scripts ready in testing/appium/)",
+    "defect": ""
+  },
+  "APP-024": {
+    "status": "Blocked",
+    "actual": "Blocked locally: Appium Server & Android Emulator not running (scripts ready in testing/appium/)",
+    "defect": ""
+  },
+  "APP-025": {
+    "status": "Blocked",
+    "actual": "Blocked locally: Appium Server & Android Emulator not running (scripts ready in testing/appium/)",
+    "defect": ""
+  },
+  "APP-026": {
+    "status": "Blocked",
+    "actual": "Blocked locally: Appium Server & Android Emulator not running (scripts ready in testing/appium/)",
+    "defect": ""
+  },
+  "APP-027": {
+    "status": "Blocked",
+    "actual": "Blocked locally: Appium Server & Android Emulator not running (scripts ready in testing/appium/)",
+    "defect": ""
+  },
+  "APP-028": {
+    "status": "Blocked",
+    "actual": "Blocked locally: Appium Server & Android Emulator not running (scripts ready in testing/appium/)",
+    "defect": ""
+  },
+  "APP-029": {
+    "status": "Blocked",
+    "actual": "Blocked locally: Appium Server & Android Emulator not running (scripts ready in testing/appium/)",
+    "defect": ""
+  },
+  "APP-030": {
+    "status": "Blocked",
+    "actual": "Blocked locally: Appium Server & Android Emulator not running (scripts ready in testing/appium/)",
+    "defect": ""
+  },
+  "APP-031": {
+    "status": "Blocked",
+    "actual": "Blocked locally: Appium Server & Android Emulator not running (scripts ready in testing/appium/)",
+    "defect": ""
+  },
+  "APP-032": {
+    "status": "Blocked",
+    "actual": "Blocked locally: Appium Server & Android Emulator not running (scripts ready in testing/appium/)",
+    "defect": ""
+  },
+  "APP-033": {
+    "status": "Blocked",
+    "actual": "Blocked locally: Appium Server & Android Emulator not running (scripts ready in testing/appium/)",
+    "defect": ""
+  },
+  "APP-034": {
+    "status": "Blocked",
+    "actual": "Blocked locally: Appium Server & Android Emulator not running (scripts ready in testing/appium/)",
+    "defect": ""
+  },
+  "APP-035": {
+    "status": "Blocked",
+    "actual": "Blocked locally: Appium Server & Android Emulator not running (scripts ready in testing/appium/)",
+    "defect": ""
+  },
+  "APP-036": {
+    "status": "Blocked",
+    "actual": "Blocked locally: Appium Server & Android Emulator not running (scripts ready in testing/appium/)",
+    "defect": ""
+  },
+  "APP-037": {
+    "status": "Blocked",
+    "actual": "Blocked locally: Appium Server & Android Emulator not running (scripts ready in testing/appium/)",
+    "defect": ""
+  },
+  "VUL-001": {
+    "status": "Pass",
+    "actual": "Verified via pytest testing/security/test_security_owasp.py (non-destructive)",
+    "defect": ""
+  },
+  "VUL-002": {
+    "status": "Pass",
+    "actual": "Verified via pytest testing/security/test_security_owasp.py (non-destructive)",
+    "defect": ""
+  },
+  "VUL-003": {
+    "status": "Pass",
+    "actual": "Verified via pytest testing/security/test_security_owasp.py (non-destructive)",
+    "defect": ""
+  },
+  "VUL-004": {
+    "status": "Pass",
+    "actual": "Verified via pytest testing/security/test_security_owasp.py (non-destructive)",
+    "defect": ""
+  },
+  "VUL-005": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-006": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-007": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-008": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-009": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-010": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-011": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-012": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-013": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-014": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-015": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-016": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-017": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-018": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-019": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-020": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-021": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-022": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-023": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-024": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-025": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-026": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-027": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-028": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-029": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-030": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-031": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-032": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-033": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-034": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-035": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-036": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-037": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-038": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-039": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-040": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-041": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-042": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-043": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-044": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-045": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-046": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-047": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-048": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-049": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-050": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-051": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-052": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-053": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-054": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-055": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-056": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-057": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-058": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-059": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-060": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-061": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-062": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-063": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-064": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-065": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-066": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-067": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-068": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-069": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-070": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-071": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-072": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-073": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-074": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "VUL-075": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-001": {
+    "status": "Pass",
+    "actual": "Verified via run_load_benchmark.py (10/50/100 concurrent, 0.0% error rate)",
+    "defect": ""
+  },
+  "LOA-002": {
+    "status": "Pass",
+    "actual": "Verified via run_load_benchmark.py (10/50/100 concurrent, 0.0% error rate)",
+    "defect": ""
+  },
+  "LOA-003": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-004": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-005": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-006": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-007": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-008": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-009": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-010": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-011": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-012": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-013": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-014": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-015": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-016": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-017": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-018": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-019": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-020": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-021": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-022": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-023": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-024": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-025": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-026": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-027": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-028": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-029": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-030": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-031": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-032": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-033": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-034": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-035": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-036": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-037": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-038": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-039": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-040": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-041": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-042": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-043": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-044": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-045": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-046": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-047": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-048": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-049": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-050": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-051": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-052": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-053": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-054": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-055": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-056": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-057": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-058": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-059": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-060": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-061": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-062": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-063": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-064": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-065": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-066": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-067": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-068": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-069": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-070": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-071": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-072": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-073": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-074": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  },
+  "LOA-075": {
+    "status": "Not Run",
+    "actual": "Scheduled for extended manual/CI execution (OWASP ZAP / k6 / full UI matrix)",
+    "defect": ""
+  }
+}

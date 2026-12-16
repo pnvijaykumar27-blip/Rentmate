@@ -1,0 +1,105 @@
+import io
+import os
+import time
+import requests
+
+API_BASE = os.environ.get("RENTMATE_API_URL", "http://127.0.0.1:8000/api").rstrip("/")
+WEB_BASE = os.environ.get("RENTMATE_WEB_URL", "http://localhost:5173").rstrip("/")
+
+
+def _register_temp(role: str, suffix: str):
+    ts = int(time.time())
+    email = f"sec_{role}_{suffix}_{ts}@rentmate.ai"
+    phone = f"9{str(abs(hash(email)))[:9].ljust(9, '1')}"
+    pw = os.environ.get("RENTMATE_QA_PASSWORD", "SecPass@1234")
+    r = requests.post(
+        f"{API_BASE}/auth/register.php",
+        json={"name": f"Sec {role}", "email": email, "phone": phone, "password": pw, "role": role},
+        timeout=15,
+    )
+    assert r.status_code in (200, 201), r.text
+    return r.json()["data"]["token"], r.json()["data"]["user"]
+
+
+def test_vul_001_sql_injection_in_login_and_search():
+    for payload in ["' OR '1'='1", "admin@rentmate.ai' -- ", "\" OR 1=1--"]:
+        r = requests.post(f"{API_BASE}/auth/login.php", json={"email": payload, "password": "x"}, timeout=10)
+        assert r.status_code in (400, 401, 422)
+        assert "sql" not in r.text.lower() and "pdo" not in r.text.lower()
+
+        s = requests.get(f"{API_BASE}/properties/index.php", params={"search": payload}, timeout=10)
+        assert s.status_code == 200
+        assert "sql" not in s.text.lower()
+
+
+def test_vul_002_broken_access_control_and_idor():
+    t1_tok, _ = _register_temp("tenant", "t1")
+    t2_tok, _ = _register_temp("tenant", "t2")
+    ll1_tok, _ = _register_temp("landlord", "l1")
+    ll2_tok, _ = _register_temp("landlord", "l2")
+
+    # Tenant cannot access landlord endpoints
+    assert requests.get(f"{API_BASE}/properties/stats.php", headers={"Authorization": f"Bearer {t1_tok}"}, timeout=10).status_code == 403
+    assert requests.get(f"{API_BASE}/tenants/index.php", headers={"Authorization": f"Bearer {t1_tok}"}, timeout=10).status_code == 403
+
+    # Landlord 1 creates property; Landlord 2 cannot delete it (IDOR check)
+    p = requests.post(
+        f"{API_BASE}/properties/create.php",
+        headers={"Authorization": f"Bearer {ll1_tok}"},
+        json={"title": f"Sec Prop {time.time()}", "address": "Adyar", "city": "Chennai", "rent_amount": 18000},
+        timeout=10,
+    )
+    assert p.status_code == 201
+    prop_id = int(p.json()["data"]["id"])
+
+    idor_del = requests.post(
+        f"{API_BASE}/properties/delete.php",
+        params={"id": prop_id},
+        headers={"Authorization": f"Bearer {ll2_tok}"},
+        json={"id": prop_id},
+        timeout=10,
+    )
+    assert idor_del.status_code in (403, 404)
+
+    # Tenant 1 sends message to prop_id; Tenant 2 cannot read conversation (IDOR check)
+    m = requests.post(
+        f"{API_BASE}/messages/send.php",
+        headers={"Authorization": f"Bearer {t1_tok}"},
+        json={"property_id": prop_id, "text": "Private tenant 1 msg"},
+        timeout=10,
+    )
+    conv_id = m.json()["data"]["conversationId"]
+    idor_msg = requests.get(
+        f"{API_BASE}/messages/index.php",
+        params={"conversation_id": conv_id},
+        headers={"Authorization": f"Bearer {t2_tok}"},
+        timeout=10,
+    )
+    assert idor_msg.status_code == 403
+
+    # Cleanup
+    requests.post(f"{API_BASE}/properties/delete.php", params={"id": prop_id}, headers={"Authorization": f"Bearer {ll1_tok}"}, json={"id": prop_id}, timeout=10)
+
+
+def test_vul_003_file_upload_validation_rejects_php_script():
+    t_tok, _ = _register_temp("tenant", "up")
+    fake_php = io.BytesIO(b"<?php echo 'pwned'; ?>")
+    r = requests.post(
+        f"{API_BASE}/payments/ocr-scan.php",
+        headers={"Authorization": f"Bearer {t_tok}"},
+        files={"receipt": ("shell.php", fake_php, "application/x-php")},
+        timeout=10,
+    )
+    assert r.status_code == 400
+
+
+def test_vul_004_password_not_exposed_and_cors_headers():
+    t_tok, _ = _register_temp("tenant", "hdr")
+    me = requests.get(
+        f"{API_BASE}/auth/me.php",
+        headers={"Authorization": f"Bearer {t_tok}", "Origin": WEB_BASE},
+        timeout=10,
+    )
+    assert me.status_code == 200
+    assert "password_hash" not in me.text
+    assert me.headers.get("Access-Control-Allow-Origin") in (WEB_BASE, "*")

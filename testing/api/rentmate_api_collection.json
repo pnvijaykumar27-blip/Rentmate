@@ -1,0 +1,67 @@
+{
+  "info": {
+    "name": "RentMate AI - PHP REST API Test Collection",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8000/api" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth - Login",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/auth/login.php",
+        "body": { "mode": "raw", "raw": "{\"email\":\"{{qaEmail}}\",\"password\":\"{{qaPassword}}\"}" }
+      }
+    },
+    {
+      "name": "Auth - Me",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/auth/me.php"
+      }
+    },
+    {
+      "name": "Properties - List",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/properties/index.php?limit=10&page=1"
+      }
+    },
+    {
+      "name": "Locations - Cities",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/locations/index.php?action=cities&state=Tamil%20Nadu"
+      }
+    },
+    {
+      "name": "Maintenance - List",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/maintenance/index.php"
+      }
+    },
+    {
+      "name": "Messages - Conversations",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/messages/conversations.php"
+      }
+    },
+    {
+      "name": "Notifications - List",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/notifications/index.php"
+      }
+    }
+  ]
+}

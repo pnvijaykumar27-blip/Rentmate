@@ -1,0 +1,17 @@
+{
+  "synthetic_landlord": {
+    "role": "landlord",
+    "email_prefix": "qa_ll_",
+    "note": "Generated dynamically at runtime; password supplied via RENTMATE_QA_PASSWORD env var"
+  },
+  "synthetic_tenant": {
+    "role": "tenant",
+    "email_prefix": "qa_tn_",
+    "note": "Generated dynamically at runtime; password supplied via RENTMATE_QA_PASSWORD env var"
+  },
+  "sample_tn_locations": [
+    { "state": "Tamil Nadu", "district": "Chennai", "city": "Chennai", "locality": "T. Nagar", "pin_code": "600017" },
+    { "state": "Tamil Nadu", "district": "Chennai", "city": "Chennai", "locality": "Anna Nagar", "pin_code": "600040" },
+    { "state": "Tamil Nadu", "district": "Chennai", "city": "Chennai", "locality": "Velachery", "pin_code": "600042" }
+  ]
+}
