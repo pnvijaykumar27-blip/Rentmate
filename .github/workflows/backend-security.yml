@@ -1,0 +1,65 @@
+name: Backend Security Testing
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend-security-checks:
+    name: PHP Syntax, Dependency Audit & SAST
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP 8.2
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          extensions: pdo, pdo_mysql, curl, mbstring, fileinfo
+
+      - name: Validate PHP syntax across backend
+        run: find backend -type f -name "*.php" -print0 | xargs -0 -n1 php -l
+
+      - name: Check Composer dependencies if configured
+        run: |
+          if [ -f "backend/composer.json" ]; then
+            composer audit --working-dir=backend
+          else
+            echo "No backend/composer.json found; skipping Composer dependency audit."
+          fi
+
+      - name: Set up Python 3.11 for Bandit SAST
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run Bandit SAST on Python ML service
+        run: |
+          pip install bandit
+          mkdir -p testing/security/reports
+          bandit -r ml_service -c testing/security/configurations/bandit.yaml -x ml_service/venv -f json -o testing/security/reports/bandit_report.json || true
+
+      - name: Report security check status
+        if: always()
+        run: echo "### Backend Security Testing Result: ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload security reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-security-reports
+          if-no-files-found: ignore
+          path: testing/security/reports/

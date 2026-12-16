@@ -1,23 +1,103 @@
 name: Load and Performance Testing
 
 on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
-    inputs:
-      allow_300_vu:
-        description: "Allow 300 VU stress stage on approved staging environment"
-        required: false
-        default: "false"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
-  k6-staging-load:
-    name: k6 Controlled Staging Load Test
+  performance-benchmark:
+    name: API Concurrency & Website Bundle Benchmark
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Run k6 Load Suite
-        uses: grafana/k6-action@v0.3.1
-        with:
-          filename: testing/performance/scenarios/k6_load_suite.js
+    services:
+      mysql:
+        image: mysql:8.4
         env:
-          RENTMATE_API_URL: ${{ secrets.STAGING_API_URL }}
-          ALLOW_300_VU: ${{ github.event.inputs.allow_300_vu }}
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+          MYSQL_DATABASE: rentmate_db
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      DB_HOST: "127.0.0.1"
+      DB_PORT: "3306"
+      DB_NAME: "rentmate_db"
+      DB_USER: "root"
+      DB_PASS: ""
+      RENTMATE_API_URL: "http://127.0.0.1:8000/api"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP 8.2
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          extensions: pdo, pdo_mysql, curl, mbstring, fileinfo
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: web-app/package-lock.json
+
+      - name: Import MySQL schema and start PHP REST API
+        run: |
+          mysql -h 127.0.0.1 -u root rentmate_db < backend/database/schema.sql
+          nohup php -S 127.0.0.1:8000 -t backend > /tmp/php.log 2>&1 &
+          sleep 2
+
+      - name: Run Python concurrency performance suite
+        run: |
+          pip install requests
+          mkdir -p testing/performance/reports
+          python testing/performance/scripts/run_performance_suite.py
+
+      - name: Run PHP API endpoint benchmark
+        run: php backend/tests/benchmark.php | tee testing/performance/reports/php_benchmark.txt
+
+      - name: Check React website production build output
+        working-directory: web-app
+        run: |
+          npm ci
+          npm run build
+          ls -lh dist/assets/
+
+      - name: Report performance results in job summary
+        if: always()
+        run: |
+          echo "### Load and Performance Testing Result: ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+          if [ -f "testing/performance/reports/php_benchmark.txt" ]; then
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            cat testing/performance/reports/php_benchmark.txt >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload performance reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: performance-reports
+          if-no-files-found: ignore
+          path: testing/performance/reports/
