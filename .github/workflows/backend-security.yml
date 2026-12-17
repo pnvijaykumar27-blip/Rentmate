@@ -18,8 +18,30 @@ permissions:
 
 jobs:
   backend-security-checks:
-    name: PHP Syntax, Dependency Audit & SAST
+    name: PHP Syntax, API Security Tests, SAST & OWASP ZAP
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+          MYSQL_DATABASE: rentmate_db
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      DB_HOST: "127.0.0.1"
+      DB_PORT: "3306"
+      DB_NAME: "rentmate_db"
+      DB_USER: "root"
+      DB_PASS: ""
+      RENTMATE_API_URL: "http://127.0.0.1:8000/api"
+      RENTMATE_WEB_URL: "http://127.0.0.1:5173"
+      RENTMATE_QA_PASSWORD: ${{ secrets.QA_TEST_PASSWORD || 'SecPass@1234' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -41,16 +63,34 @@ jobs:
             echo "No backend/composer.json found; skipping Composer dependency audit."
           fi
 
-      - name: Set up Python 3.11 for Bandit SAST
+      - name: Set up Python 3.11
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
+      - name: Import MySQL schema and start PHP REST API
+        run: |
+          mysql -h 127.0.0.1 -u root rentmate_db < backend/database/schema.sql
+          nohup php -S 0.0.0.0:8000 -t backend > /tmp/php.log 2>&1 &
+          sleep 2
+
+      - name: Run API Security & OWASP Vulnerability Test Suite
+        run: |
+          pip install pytest requests pytest-html
+          mkdir -p testing/security/reports
+          pytest testing/security/scanners/test_security_suite.py -v --junitxml=testing/security/reports/security_junit.xml --html=testing/security/reports/security_report.html --self-contained-html
+
       - name: Run Bandit SAST on Python ML service
         run: |
           pip install bandit
-          mkdir -p testing/security/reports
-          bandit -r ml_service -c testing/security/configurations/bandit.yaml -x ml_service/venv -f json -o testing/security/reports/bandit_report.json || true
+          bandit -r ml_service -c testing/security/configurations/bandit.yaml -x ml_service/venv -ll -f json -o testing/security/reports/bandit_report.json
+
+      - name: Run OWASP ZAP Baseline Scan against PHP API
+        uses: zaproxy/action-baseline@v0.12.0
+        with:
+          target: "http://172.17.0.1:8000/api/properties/index.php"
+          cmd_options: "-I"
+          allow_issue_writing: false
 
       - name: Report security check status
         if: always()
@@ -63,4 +103,7 @@ jobs:
         with:
           name: backend-security-reports
           if-no-files-found: ignore
-          path: testing/security/reports/
+          path: |
+            testing/security/reports/
+            report_html.html
+            report_md.md
