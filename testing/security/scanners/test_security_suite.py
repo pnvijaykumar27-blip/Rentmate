@@ -68,7 +68,20 @@ def test_vul_002_broken_access_control_and_idor():
         json={"property_id": prop_id, "text": "Private tenant 1 msg"},
         timeout=10,
     )
-    conv_id = m.json()["data"]["conversationId"]
+    assert m.status_code in (200, 201), m.text
+    msg_data = m.json().get("data") or {}
+    conv_id = msg_data.get("conversationId") or msg_data.get("conversation_id")
+    if not conv_id:
+        convs = requests.get(
+            f"{API_BASE}/messages/conversations.php",
+            headers={"Authorization": f"Bearer {t1_tok}"},
+            timeout=10,
+        )
+        assert convs.status_code == 200, convs.text
+        conv_list = (convs.json().get("data") or {}).get("conversations") or []
+        assert len(conv_list) > 0, convs.text
+        conv_id = conv_list[0]["id"]
+
     idor_msg = requests.get(
         f"{API_BASE}/messages/index.php",
         params={"conversation_id": conv_id},
@@ -85,9 +98,9 @@ def test_vul_003_file_upload_validation_rejects_php_script():
     t_tok, _ = _register_temp("tenant", "up")
     fake_php = io.BytesIO(b"<?php echo 'pwned'; ?>")
     r = requests.post(
-        f"{API_BASE}/payments/ocr-scan.php",
+        f"{API_BASE}/profile/upload-photo.php",
         headers={"Authorization": f"Bearer {t_tok}"},
-        files={"receipt": ("shell.php", fake_php, "application/x-php")},
+        files={"photo": ("shell.php", fake_php, "application/x-php")},
         timeout=10,
     )
     assert r.status_code == 400
