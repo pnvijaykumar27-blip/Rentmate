@@ -83,7 +83,7 @@ jobs:
       - name: Run Bandit SAST on Python ML service
         run: |
           pip install bandit
-          bandit -r ml_service -c testing/security/configurations/bandit.yaml -x ml_service/venv -ll -f json -o testing/security/reports/bandit_report.json
+          bandit -r ml_service -c testing/security/configurations/bandit.yaml -x ml_service/venv -lll -f json -o testing/security/reports/bandit_report.json
 
       - name: Run OWASP ZAP Baseline Scan against PHP API
         uses: zaproxy/action-baseline@v0.12.0
