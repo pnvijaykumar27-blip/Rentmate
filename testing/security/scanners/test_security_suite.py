@@ -90,12 +90,44 @@ def test_vul_002_broken_access_control_and_idor():
     )
     assert idor_msg.status_code == 403
 
+    # Tenant 1 creates maintenance request; Tenant 2 and Landlord 2 cannot read it (IDOR check)
+    maint = requests.post(
+        f"{API_BASE}/maintenance/create.php",
+        headers={"Authorization": f"Bearer {t1_tok}"},
+        json={"title": "Security IDOR Check", "category": "Plumbing", "description": "Testing maintenance IDOR"},
+        timeout=10,
+    )
+    assert maint.status_code in (200, 201), maint.text
+    req_code = maint.json()["data"]["id"]
+    assert requests.get(
+        f"{API_BASE}/maintenance/detail.php",
+        params={"code": req_code},
+        headers={"Authorization": f"Bearer {t2_tok}"},
+        timeout=10,
+    ).status_code == 403
+    assert requests.get(
+        f"{API_BASE}/maintenance/detail.php",
+        params={"code": req_code},
+        headers={"Authorization": f"Bearer {ll2_tok}"},
+        timeout=10,
+    ).status_code == 403
+
     # Cleanup
     requests.post(f"{API_BASE}/properties/delete.php", params={"id": prop_id}, headers={"Authorization": f"Bearer {ll1_tok}"}, json={"id": prop_id}, timeout=10)
 
 
 def test_vul_003_file_upload_validation_rejects_php_script():
     t_tok, _ = _register_temp("tenant", "up")
+
+    # 1. Authorization check: unauthenticated upload rejected
+    unauth = requests.post(
+        f"{API_BASE}/profile/upload-photo.php",
+        files={"photo": ("shell.php", io.BytesIO(b"<?php echo 'pwned'; ?>"), "application/x-php")},
+        timeout=10,
+    )
+    assert unauth.status_code == 401
+
+    # 2. File type validation: PHP script rejected
     fake_php = io.BytesIO(b"<?php echo 'pwned'; ?>")
     r = requests.post(
         f"{API_BASE}/profile/upload-photo.php",
@@ -104,6 +136,32 @@ def test_vul_003_file_upload_validation_rejects_php_script():
         timeout=10,
     )
     assert r.status_code == 400
+
+    # 3. Size limit validation (>10MB rejected)
+    oversized = io.BytesIO(b"\x89PNG\r\n\x1a\n" + (b"A" * (11 * 1024 * 1024)))
+    big = requests.post(
+        f"{API_BASE}/profile/upload-photo.php",
+        headers={"Authorization": f"Bearer {t_tok}"},
+        files={"photo": ("huge.png", oversized, "image/png")},
+        timeout=20,
+    )
+    assert big.status_code == 400
+
+    # 4. Safe storage check: path-traversal filename sanitized to randomized user_*.png
+    valid_png = (
+        b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+        b"\x08\x06\x00\x00\x00\x1f\x15c4\x00\x00\x00\nIDATx\x9cc\x00\x01\x00\x00\x05\x00\x01"
+        b"\r\n-\xb4\x00\x00\x00\x00IEND\xaeB`\x82"
+    )
+    safe = requests.post(
+        f"{API_BASE}/profile/upload-photo.php",
+        headers={"Authorization": f"Bearer {t_tok}"},
+        files={"photo": ("../../evil.png", io.BytesIO(valid_png), "image/png")},
+        timeout=10,
+    )
+    assert safe.status_code == 200, safe.text
+    stored_url = str((safe.json().get("data") or {}).get("profileImage") or "")
+    assert ".." not in stored_url and "evil" not in stored_url and "uploads/profiles/user_" in stored_url
 
 
 def test_vul_004_password_not_exposed_and_cors_headers():
