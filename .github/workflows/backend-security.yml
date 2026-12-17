@@ -86,11 +86,8 @@ jobs:
           bandit -r ml_service -c testing/security/configurations/bandit.yaml -x ml_service/venv -lll -f json -o testing/security/reports/bandit_report.json
 
       - name: Run OWASP ZAP Baseline Scan against PHP API
-        uses: zaproxy/action-baseline@v0.12.0
-        with:
-          target: "http://172.17.0.1:8000/api/properties/index.php"
-          cmd_options: "-I"
-          allow_issue_writing: false
+        run: |
+          docker run --rm --network host -v "${{ github.workspace }}:/zap/wrk/:rw" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://127.0.0.1:8000/api/properties/index.php -r report_html.html -w report_md.md -I
 
       - name: Report security check status
         if: always()
